@@ -120,6 +120,13 @@ EXPO_PUBLIC_API_URL=https://api.example.com   # 只填域名和端口，不带 /
 
 后端是独立仓库 [zhidao-serverless](https://github.com/huangkemeng/zhidao-serverless)（Cloudflare Workers），私有化部署一份，把自己的地址填进 `.env` 或登录页提示里（也可在「我的 → 服务器地址」修改）即可，数据完全在自己的库里。本地开发可在 `.env` 里填 `http://localhost:8787`（zhidao-serverless 默认监听端口）；完整的部署步骤见 [zhidao-desktop 的「自建后端」章节](https://github.com/huangkemeng/zhidao-desktop#自建后端)。
 
+## 版本与发布
+
+- **下载安装包**：到 [Releases](https://github.com/huangkemeng/zhidao-app/releases) 下载 `zhidao-<版本>.apk` 直接安装（Android；系统提示「未知来源」时允许一次即可），`checksums-android.txt` 是 SHA256 校验和。iOS 暂不提供安装包
+- **版本号**：登录页 / 注册页底部显示的 `vX.Y.Z` 来自 `app.json` 的 `expo.version`；发版时与 `package.json` 一起升级，`android.versionCode` 由 CI 按 `major*1e6 + minor*1e4 + patch` 自动推导，保证 APK 可覆盖升级
+- **自动发布**：推送 `vX.Y.Z` 格式的 tag 触发 [release.yml](.github/workflows/release.yml)——检查（版本一致性 / CHANGELOG / tsc / eslint）→ EAS Build 云端构建 APK → 草稿 Release 传产物 → 提取 [CHANGELOG.md](CHANGELOG.md) 对应段落写入正文并自动发布
+- **发版步骤**：在 CHANGELOG.md 顶部写好本版本段落 → 升两处版本号并提交 → `git tag -a vX.Y.Z` → 推送分支与 tag。首次发布前需完成一次 `eas init` 并配置 `EXPO_TOKEN` Secret，完整规范见 [AGENTS.md](AGENTS.md) 的「版本与发布」
+
 ## 安全与隐私
 
 - 登录令牌与「记住密码」分开存放于系统安全存储（iOS Keychain / Android Keystore）：退出登录只清令牌，勾选过的账号密码保留以便回填

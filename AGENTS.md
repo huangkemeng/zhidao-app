@@ -81,3 +81,100 @@ If an Expo tool, skill, or doc leaves you guessing, forces a workaround, or give
 Never include secrets or personal data. Show the user the message and get their consent before sending. If they decline, do not ask again this session.
 
 <!-- END EXPO AGENT CLI MANAGED BLOCK -->
+
+# 版本与发布（必须遵守）
+
+本节约束在本仓库发版本的 AI 与人。流程与 zhidao-desktop 保持同一套习惯：CHANGELOG 先行、tag 触发工作流、草稿自动发布。
+
+## 1. 版本号唯一来源
+
+一次发布必须同时改这两处，缺一不可：
+
+| 文件 | 字段 |
+| --- | --- |
+| `package.json` | `version` |
+| `app.json` | `expo.version` |
+
+- **App 页面显示的版本号来自 `app.json` 的 `expo.version`**：登录页 / 注册页底部通过 `expo-application` 的 `nativeApplicationVersion` 读取并显示为 `vX.Y.Z`，改版本号时记得它就是用户看到的那个数字
+- `app.json` 的 `expo.android.versionCode` **不手填**：CI 构建时由 [scripts/apply-version.mjs](file:///d:/我的/MyCodes/zhidao/zhidao-app/scripts/apply-version.mjs) 按 `major*1_000_000 + minor*10_000 + patch` 自动计算写入（如 1.2.3 → 1010203），保证只升不降，APK 才能覆盖安装升级
+- 版本号与 tag 不一致时工作流会在构建前直接失败，不会发出错版本的包
+
+## 2. 版本号升级判定
+
+以「本次要发布的 commit 主要内容」为准，按下表自动决定版本号，**不需要每次询问用户**：
+
+| 情况 | 变更位 | 示例 |
+| --- | --- | --- |
+| 修复 bug（缺陷、错误提示、构建/发布链路故障） | `z + 1`（patch） | 1.0.0 → 1.0.1 |
+| 其余全部情况：新功能、重构、样式、文档、CI、依赖升级 | `y + 1`（minor） | 1.0.1 → 1.1.0 |
+| 大版本 | `x + 1`（major） | 1.1.0 → 2.0.0 |
+
+- `x + 1` **只能**由两种情形触发：用户明确要求「大版本更新」；或本次改动前后不兼容（接口、配置、存储、数据结构破坏旧版）
+- 一次发布只包含一个版本号；同一版本号不得发布第二次
+- 判定有歧义时按「非 bugfix」处理（即 `y + 1`），并在发布说明里写明原因
+
+## 3. 发布流程
+
+**每次发版都必须写 Release 说明，它是发版动作的一部分，不是可选项。** 顺序如下：
+
+```bash
+# 1. 写 Release 说明：在 CHANGELOG.md 顶部新增本次版本段落（见第 5 节）
+# 2. 改两处版本号（package.json / app.json）并一起提交
+git add -A && git commit -m "fix: ..."        # 或 feat: / chore: ...
+
+# 3. 打带注释的标签（版本号必须与两处一致）
+git tag -a v1.0.1 -m "知到 App v1.0.1"
+
+# 4. 先推分支再推标签，标签推送会触发 Release 工作流
+git push origin main && git push origin v1.0.1
+```
+
+工作流（[.github/workflows/release.yml](file:///d:/我的/MyCodes/zhidao/zhidao-app/.github/workflows/release.yml)）依次执行：
+
+1. **check**：校验 tag 与版本号一致 → 校验 CHANGELOG 有该版本段落 → `tsc` + `eslint`
+2. **build**：写入 versionCode → EAS Build 云端构建 Android APK（`eas.json` 的 `production` profile，直出可安装的 `.apk`）→ 下载并命名为 `zhidao-<版本>.apk` → 生成 `checksums-android.txt`（SHA256）→ 创建**草稿** Release 并上传产物
+3. **publish**：用 [scripts/release-notes.mjs](file:///d:/我的/MyCodes/zhidao/zhidao-app/scripts/release-notes.mjs) 把 CHANGELOG 里该版本的段落写入 Release 正文，再取消草稿，**不需要人工点 Publish**
+
+- 草稿阶段是为了避免资产未传齐时用户看到公开 Release，不要改成直接创建公开 Release
+- 若某次需要人工把关，可在推送 tag 后先停掉/跳过 `publish` job，检查完再手动发布
+- CHANGELOG 缺段落时 `publish` job 会失败、Release 停在草稿：补写段落 → 提交推送 → 在 Actions 里重跑该 tag 的 `publish` job（不允许为此移动已推送的 tag）
+- 工作流支持 `workflow_dispatch` 手动补跑：填入要发布的 tag 名即可重走全流程
+
+## 4. 一次性准备（首次发布前）
+
+```bash
+npx eas-cli login          # 登录 Expo 账号（没有则注册）
+npx eas-cli init           # 关联项目：会把 projectId 写进 app.json 的 extra.eas
+```
+
+然后在仓库 **Settings → Secrets and variables → Actions** 添加 `EXPO_TOKEN`（expo.dev → Account Settings → Access Tokens 生成）。缺这一步时工作流的 check 会通过、build 会明确报错提示。
+
+- Android 签名密钥由 EAS 自动生成并保管，各版本签名一致，无需本地生成 keystore
+- 免费账户额度足够按 tag 发版使用；构建排队时在 expo.dev 的 dashboard 可看进度与日志
+
+## 5. 发布说明（CHANGELOG）
+
+**强制要求：每次发版都要在 [CHANGELOG.md](file:///d:/我的/MyCodes/zhidao/zhidao-app/CHANGELOG.md) 顶部新增本次版本段落**（`## [x.y.z] - YYYY-MM-DD`），`publish` job 会原样提取为 Release 正文。没有写段落的版本视为「没发完」：
+
+- check 与 publish 阶段都会因 `scripts/release-notes.mjs` 退出码 1 而失败，不会带着空说明对外发布
+- 修复方式：补写段落 → 提交推送 → 在 Actions 里重跑该 tag 的 `publish` job
+
+写法要求：
+
+- 写业务视角：用户能感知到什么变化、解决了什么问题，避免罗列 commit、文件名、内部实现
+- 只写真实内容，不要为凑条目编造功能；纯内部维护的版本可以只写一句「功能无变化」的说明
+- 用 `### 新增` / `### 调整` / `### 修复` 分节，一条一句，能读懂「升级后会看到什么」
+
+## 6. Tag 规范
+
+- 统一格式 `vX.Y.Z`：`v` 前缀 + 三段语义化版本，无后缀；预发布用 `vX.Y.Z-rc.1`（工作流同样会触发，命名规则同上）
+- 必须用带注释的 tag：`git tag -a vX.Y.Z -m "知到 App vX.Y.Z"`
+- tag 版本必须与 `package.json`、`app.json` 的版本号完全一致（check job 会拦截）
+- 禁止不升版本就重打同一个 tag；禁止修改已推送的 tag——确需修正时，只能删除本地与远端 tag 后在同一 commit 上重建，并说明原因
+
+## 7. 发布相关禁止项
+
+- 禁止把 `EXPO_TOKEN` / 签名密钥 / 任何真实后端地址提交进仓库
+- 禁止手改 CI 自动写入的 `expo.android.versionCode` 来「凑」升级（它是推导值，升版本号即可）
+- 禁止跳过 CHANGELOG 直接发布；发布说明缺失的 Release 不算发完
+

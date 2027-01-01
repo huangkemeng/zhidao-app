@@ -34,6 +34,12 @@ yarn-error.*
 .env
 .env*.local
 
+# release 工作流生成物
+release-body.md
+eas-build.json
+artifact-url.txt
+checksums-android.txt
+
 # typescript
 *.tsbuildinfo
 

@@ -1,0 +1,151 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的 tag（如 v1.0.0）；留空则使用当前 ref'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  check:
+    name: 检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # tag 必须形如 vX.Y.Z，且与 package.json / app.json 的 version 一致
+      - name: 校验版本号与 tag 一致
+        run: node scripts/apply-version.mjs "$TAG" --check
+
+      # CHANGELOG 缺少该版本段落时直接失败：不带说明的版本不允许发布
+      - name: 预检发布说明
+        run: node scripts/release-notes.mjs "$TAG"
+
+      - name: 类型检查
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx eslint src
+
+  build:
+    name: 构建 Android APK
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: 校验 tag 并写入 versionCode
+        run: node scripts/apply-version.mjs "$TAG"
+
+      # 构建用 EAS Build（云端）：Android 密钥由 EAS 自动生成并复用，保证各版本签名一致。
+      # 需要：1) 本地 `npx eas-cli init` 关联项目一次 2) 仓库 Secrets 配置 EXPO_TOKEN
+      - name: 检查 EAS 凭据
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::未配置 EXPO_TOKEN Secret。请到 expo.dev 生成 Access Token，"
+            echo "::error::并在仓库 Settings → Secrets and variables → Actions 里添加 EXPO_TOKEN；"
+            echo "::error::本地先运行一次 npx eas-cli init 关联项目（见 AGENTS.md「版本与发布」）。"
+            exit 1
+          fi
+
+      - name: EAS 构建（等待完成）
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli@latest build \
+            --platform android \
+            --profile production \
+            --non-interactive \
+            --message "Release $TAG" \
+            --json > eas-build.json
+          node -e "
+            const fs = require('fs');
+            const out = JSON.parse(fs.readFileSync('eas-build.json', 'utf8'));
+            const build = Array.isArray(out) ? out[0] : out;
+            const url = build && build.artifacts && build.artifacts.buildUrl;
+            if (build.status !== 'finished' || !url) {
+              console.error('构建未成功完成：status =', build && build.status);
+              process.exit(1);
+            }
+            fs.writeFileSync('artifact-url.txt', url);
+          "
+
+      - name: 下载 APK 并重命名
+        run: |
+          mkdir -p dist
+          URL=$(cat artifact-url.txt)
+          curl -fL -o "dist/zhidao-${TAG#v}.apk" "$URL"
+          ls -lh dist
+
+      - name: 生成 SHA256 校验和
+        run: |
+          cd dist
+          sha256sum zhidao-*.apk > ../checksums-android.txt
+          cat ../checksums-android.txt
+
+      # 先建草稿并上传资产：全部传完后由 publish job 写入发布说明并取消草稿，
+      # 避免用户在资产未传齐时看到公开的 Release
+      - name: 创建草稿 Release 并上传产物
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
+            --title "知到 $TAG" \
+            --notes "Android APK 构建完成，完整更新说明稍后自动写入。" \
+            --draft
+          gh release upload "$TAG" \
+            --repo "${{ github.repository }}" \
+            "dist/zhidao-${TAG#v}.apk" checksums-android.txt --clobber
+
+  publish:
+    name: 发布 Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 生成发布说明
+        run: node scripts/release-notes.mjs "$TAG"
+
+      # APK 与校验和都传完之后才发布：避免用户下载到资产还没传齐的版本
+      - name: 写入发布说明并取消草稿
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "$TAG" \
+            --repo "${{ github.repository }}" \
+            --title "知到 $TAG" \
+            --notes-file release-body.md \
+            --draft=false
