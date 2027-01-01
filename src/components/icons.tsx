@@ -1,6 +1,7 @@
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg'
 import type { ColorValue, StyleProp } from 'react-native'
 import type { ViewStyle } from 'react-native'
+import { colors, getThemeMode } from '@/lib/theme'
 
 type IconProps = {
   size?: number
@@ -17,7 +18,7 @@ function Base({
   style,
 }: IconProps & { children: React.ReactNode }) {
   // PlatformColor 等对象色直接透传；空值回退到主文字色
-  const stroke: ColorValue = color ?? '#F7F8F8'
+  const stroke: ColorValue = color ?? colors.text
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={style}>
       <G stroke={stroke as string} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
@@ -220,17 +221,24 @@ export function InboxIcon(props: IconProps) {
   )
 }
 
-export function LogoMark({ size = 32, color = '#5E6AD2' }: { size?: number; color?: string }) {
+/** 墨色方印 + 松绿原点 + 上扬路径：知所向，从容到（与 web 端一致，深色下反色） */
+export function LogoMark({ size = 32 }: { size?: number }) {
+  const isDark = getThemeMode() === 'dark'
+  const tile = isDark ? '#F1EDE5' : '#211E1A'
+  const pine = isDark ? '#3E6B57' : '#8FB3A0'
+  const glyph = isDark ? '#211E1A' : '#F5F2EA'
   return (
-    <Svg width={size} height={size} viewBox="0 0 32 32">
-      <Rect width="32" height="32" rx="8" fill={color} />
+    <Svg width={size} height={size} viewBox="0 0 40 40">
+      <Rect x="1.5" y="1.5" width="37" height="37" rx="10.5" fill={tile} />
+      <Circle cx="13" cy="12.5" r="3.2" fill={pine} />
       <Path
-        d="M9 16.5l5 5L23 11"
-        stroke="#FFFFFF"
-        strokeWidth="2.6"
+        d="M10.5 28.5c8 0 13.5-4 17-11.5"
+        stroke={glyph}
+        strokeWidth="2.4"
         strokeLinecap="round"
-        strokeLinejoin="round"
+        fill="none"
       />
+      <Circle cx="28" cy="15" r="2.6" fill={glyph} />
     </Svg>
   )
 }

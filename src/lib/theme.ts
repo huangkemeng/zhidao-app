@@ -2,9 +2,9 @@ import type { TextStyle, ViewStyle } from 'react-native'
 import type { DisplayStatus, OverdueState } from './format'
 
 /**
- * 知到设计语言 ·「纸与墨」
+ * 知到设计语言 ·「墨与纸」（与 web 端同一套色板）
  * 纸：温润的暖白，像一本摊开的笔记；墨：入夜的深灰，安静托住内容。
- * 所有颜色集中在这里，页面不写十六进制色值。
+ * 松烟绿是唯一品牌强调色；所有颜色集中在这里，页面不写十六进制色值。
  */
 export type ThemeMode = 'light' | 'dark'
 
@@ -29,55 +29,58 @@ export interface Palette {
   okSoft: string
   doing: string
   overlay: string
+  avatarInk: string
   avatarTones: string[]
 }
 
 const lightPalette: Palette = {
-  bg: '#FAF9F7',
+  bg: '#FAF9F5',
   bgElevated: '#FFFFFF',
-  bgInput: '#F2F1EE',
+  bgInput: '#F1EFE8',
   panel: '#FFFFFF',
-  border: '#E9E7E2',
-  borderStrong: '#D8D5CE',
-  text: '#26241F',
-  textSecondary: '#57544C',
-  textMuted: '#8A867C',
-  textFaint: '#B5B1A6',
-  accent: '#2E7D66',
-  accentSoft: 'rgba(46, 125, 102, 0.09)',
-  danger: '#BC5A50',
-  dangerSoft: 'rgba(188, 90, 80, 0.09)',
-  warn: '#B58A3C',
-  warnSoft: 'rgba(199, 154, 74, 0.12)',
-  ok: '#2E7D66',
-  okSoft: 'rgba(46, 125, 102, 0.10)',
-  doing: '#2E7D66',
-  overlay: 'rgba(38, 36, 31, 0.35)',
-  avatarTones: ['#7A6C5D', '#6B7F5E', '#5E7F8A', '#8A6E7C', '#8A7D5E', '#5E6E8A'],
+  border: '#E8E4DA',
+  borderStrong: '#D5D0C4',
+  text: '#211E1A',
+  textSecondary: '#57524A',
+  textMuted: '#8B857B',
+  textFaint: '#B3ADA3',
+  accent: '#3E6B57',
+  accentSoft: 'rgba(62, 107, 87, 0.10)',
+  danger: '#A94A2E',
+  dangerSoft: 'rgba(169, 74, 46, 0.10)',
+  warn: '#A3762C',
+  warnSoft: 'rgba(163, 118, 44, 0.12)',
+  ok: '#4E7D5F',
+  okSoft: 'rgba(78, 125, 95, 0.10)',
+  doing: '#A3762C',
+  overlay: 'rgba(33, 30, 26, 0.32)',
+  avatarInk: '#211E1A',
+  avatarTones: ['#ECDCCB', '#E9E3C4', '#D9E5D4', '#DEDEEA', '#EED9E0', '#D6E1E7'],
 }
 
 const darkPalette: Palette = {
-  bg: '#131211',
-  bgElevated: '#1B1A18',
-  bgInput: '#232220',
-  panel: '#1B1A18',
-  border: '#2E2C28',
-  borderStrong: '#3E3B36',
-  text: '#EAE7E1',
-  textSecondary: '#B8B4AB',
-  textMuted: '#847F75',
-  textFaint: '#5C584F',
-  accent: '#5FA38B',
-  accentSoft: 'rgba(95, 163, 139, 0.12)',
-  danger: '#D07B72',
-  dangerSoft: 'rgba(208, 123, 114, 0.12)',
-  warn: '#CBA35C',
-  warnSoft: 'rgba(203, 163, 92, 0.12)',
-  ok: '#5FA38B',
-  okSoft: 'rgba(95, 163, 139, 0.13)',
-  doing: '#5FA38B',
-  overlay: 'rgba(10, 10, 9, 0.6)',
-  avatarTones: ['#8A7A69', '#7E8F6F', '#6F8B96', '#967E8B', '#8F8569', '#787F96'],
+  bg: '#141210',
+  bgElevated: '#1D1A16',
+  bgInput: '#161411',
+  panel: '#1D1A16',
+  border: '#2B2822',
+  borderStrong: '#3A362E',
+  text: '#F1EDE5',
+  textSecondary: '#A49E94',
+  textMuted: '#7A756C',
+  textFaint: '#5D584F',
+  accent: '#8FB3A0',
+  accentSoft: 'rgba(143, 179, 160, 0.14)',
+  danger: '#D08579',
+  dangerSoft: 'rgba(208, 133, 121, 0.14)',
+  warn: '#C6A472',
+  warnSoft: 'rgba(198, 164, 114, 0.14)',
+  ok: '#6FAE86',
+  okSoft: 'rgba(111, 174, 134, 0.14)',
+  doing: '#C6A472',
+  overlay: 'rgba(8, 7, 5, 0.6)',
+  avatarInk: '#100F0E',
+  avatarTones: ['#A7A196', '#9AAB9C', '#BDAA8B', '#B39FA9', '#9DABB4', '#A8AE93'],
 }
 
 const palettes: Record<ThemeMode, Palette> = {

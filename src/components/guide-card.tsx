@@ -49,23 +49,23 @@ export function GuideCard() {
 
       <View style={{ gap: 10 }}>
         <Step
-          icon={<FlagIcon size={12} color="#8A7A69" />}
+          icon={<FlagIcon size={12} color={colors.accent} />}
           badge="目标"
-          badgeColor="#8A7A69"
+          badgeColor={colors.accent}
           title="想成为什么样"
           text="比如：能熟练使用英语交流。"
         />
         <Step
-          icon={<DiamondIcon size={12} color="#7E8F6F" />}
+          icon={<DiamondIcon size={12} color={colors.warn} />}
           badge="阶段"
-          badgeColor="#7E8F6F"
+          badgeColor={colors.warn}
           title="路上先迈过哪几道坎"
           text="比如：考四级、考六级。"
         />
         <Step
-          icon={<CheckSquareIcon size={12} color="#6F8B96" />}
+          icon={<CheckSquareIcon size={12} color={colors.textSecondary} />}
           badge="事项"
-          badgeColor="#6F8B96"
+          badgeColor={colors.textSecondary}
           title="今天能做完的那件事"
           text="比如：学习从句。跟目标有关的事挂到目标或阶段下，杂事就让它独立待着。"
         />

@@ -8,12 +8,12 @@
     "scheme": "zhidao",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F7F7F8",
+        "backgroundColor": "#211E1A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F7F7F8",
+          "backgroundColor": "#FAF9F5",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -38,7 +38,7 @@
       [
         "expo-notifications",
         {
-          "color": "#5E6AD2",
+          "color": "#3E6B57",
           "enableRemoteNotifications": false
         }
       ],

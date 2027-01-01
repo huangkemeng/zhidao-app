@@ -169,32 +169,23 @@ export function Segmented<T extends string>({
   )
 }
 
-const TONE_STYLES = [
-  { backgroundColor: 'rgba(108, 121, 232, 0.2)', color: '#A5AEF4' },
-  { backgroundColor: 'rgba(232, 131, 76, 0.18)', color: '#F0A97E' },
-  { backgroundColor: 'rgba(63, 184, 174, 0.18)', color: '#7ED4CC' },
-  { backgroundColor: 'rgba(224, 106, 155, 0.18)', color: '#EFA1C2' },
-  { backgroundColor: 'rgba(91, 141, 239, 0.18)', color: '#9DBAF6' },
-  { backgroundColor: 'rgba(155, 176, 90, 0.18)', color: '#C3D191' },
-]
-
 export function Avatar({ name, size = 28 }: { name: string; size?: number }) {
   // 头像底色按昵称散列取模，与 web 端 avatarTone 行为一致
   let hash = 0
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 997
-  const tone = TONE_STYLES[hash % 6]
+  const tone = colors.avatarTones[hash % colors.avatarTones.length]
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: radius.full,
-        backgroundColor: tone.backgroundColor,
+        backgroundColor: tone,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: tone.color, fontSize: size * 0.42, fontWeight: '600' }}>
+      <Text style={{ color: colors.avatarInk, fontSize: size * 0.42, fontWeight: '600' }}>
         {name.slice(0, 1)}
       </Text>
     </View>

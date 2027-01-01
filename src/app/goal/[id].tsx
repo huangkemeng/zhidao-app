@@ -207,8 +207,8 @@ export default function GoalDetailPage() {
               label={goalOverdue ? OVERDUE_STATE_LABEL[goalOverdue] : ''}
             />
             {goal.shared ? (
-              <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: colors.accentSoft }}>
-                <Text style={{ color: '#9BA6F1', fontSize: 10, fontWeight: '600' }}>共享中</Text>
+              <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: colors.warnSoft }}>
+                <Text style={{ color: colors.warn, fontSize: 10, fontWeight: '600' }}>共享中</Text>
               </View>
             ) : null}
           </View>

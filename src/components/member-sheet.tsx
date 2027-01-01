@@ -171,7 +171,7 @@ export function MemberSheet({ goal, onClose, onChanged }: MemberSheetProps) {
               </View>
               {isOwner ? (
                 <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: colors.accentSoft }}>
-                  <Text style={{ color: '#9BA6F1', fontSize: 10, fontWeight: '600' }}>创建者</Text>
+                  <Text style={{ color: colors.accent, fontSize: 10, fontWeight: '600' }}>创建者</Text>
                 </View>
               ) : null}
               {pending > 0 ? (

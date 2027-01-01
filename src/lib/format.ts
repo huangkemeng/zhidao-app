@@ -374,8 +374,8 @@ export function avatarTone(name: string): number {
   return hash % 6
 }
 
-// 移动端主题色板（与 UI 风格一致的目标点缀色，用于日历色条与头像）
-const GOAL_ACCENTS = ['#6C79E8', '#E8834C', '#3FB8AE', '#E06A9B', '#5B8DEF', '#9BB05A']
+// 目标色标：低饱和、与纸墨底色协调（与 web 端 GOAL_ACCENTS 同序同色）
+const GOAL_ACCENTS = ['#3E6B57', '#A8683C', '#4A6B8A', '#8A5A7A', '#6B6F3F', '#7A6A56']
 
 export function goalAccent(goalId: string): string {
   let hash = 0

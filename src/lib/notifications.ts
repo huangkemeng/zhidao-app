@@ -67,7 +67,7 @@ async function ensureAndroidChannel() {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: '事项提醒',
       importance: Notifications.AndroidImportance.HIGH,
-      lightColor: '#5E6AD2',
+      lightColor: '#3E6B57',
       sound: 'default',
       enableVibrate: true,
       showBadge: true,
