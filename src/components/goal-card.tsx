@@ -36,15 +36,15 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
       ) : null}
       <View style={styles.cardMeta}>
         <Text
-          style={{ color: goal.dueDate ? colors.textMuted : colors.textFaint, fontSize: 11 }}
+          style={{ color: goal.dueDate ? colors.textMuted : colors.textFaint, fontSize: 11.5 }}
           numberOfLines={1}
         >
           {goal.dueDate
-            ? `${overdueState === 'severe' ? '已严重逾期 · ' : ''}达成时间 ${formatMD(goal.dueDate)}`
-            : '不设达成时间'}
+            ? `${overdueState === 'severe' ? '过了期限 · ' : ''}${formatMD(goal.dueDate)} 前`
+            : '不赶时间'}
         </Text>
-        <Text style={styles.metaChip}>{goal.stages.length} 个阶段</Text>
-        <Text style={styles.metaChip}>{goal.taskCount} 个事项</Text>
+        <Text style={styles.metaChip}>{goal.stages.length} 段路</Text>
+        <Text style={styles.metaChip}>{goal.taskCount} 件事</Text>
       </View>
       <ProgressBar done={goal.progress.done} total={goal.progress.total} />
     </Pressable>

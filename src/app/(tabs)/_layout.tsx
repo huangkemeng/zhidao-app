@@ -1,5 +1,6 @@
 import { Tabs, Redirect } from 'expo-router'
 import { View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors } from '@/lib/theme'
 import { useApp } from '@/state/app-context'
 import { Spinner } from '@/components/ui'
@@ -13,6 +14,7 @@ import {
 
 export default function TabsLayout() {
   const { user, booting } = useApp()
+  const insets = useSafeAreaInsets()
   if (booting) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}>
@@ -29,8 +31,8 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: colors.bgElevated,
           borderTopColor: colors.border,
-          height: 58,
-          paddingBottom: 6,
+          height: 54 + insets.bottom,
+          paddingBottom: 4 + insets.bottom,
         },
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textFaint,

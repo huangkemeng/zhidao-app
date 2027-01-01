@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api, ApiError } from '@/lib/api'
-import { formatYMD, formatYMDTime, todayStr } from '@/lib/date'
+import { formatMD, formatYMDTime, todayStr } from '@/lib/date'
 import {
   DISPLAY_STATUS_LABEL,
   OVERDUE_STATE_LABEL,
@@ -223,58 +224,58 @@ export default function GoalDetailPage() {
           <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
             <Text style={styles.metaChip}>
               {goal.dueDate
-                ? `${goalOverdue === 'severe' ? '已严重逾期 · ' : ''}达成时间：${formatYMD(goal.dueDate)}`
-                : '不设达成时间'}
+                ? `${goalOverdue === 'severe' ? '过了期限 · ' : ''}${formatMD(goal.dueDate)} 前想到达`
+                : '不赶时间'}
             </Text>
-            <Text style={styles.metaChip}>{goal.stages.length} 个阶段</Text>
-            <Text style={styles.metaChip}>{goal.taskCount} 个事项</Text>
+            <Text style={styles.metaChip}>{goal.stages.length} 段路</Text>
+            <Text style={styles.metaChip}>{goal.taskCount} 件事</Text>
           </View>
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ color: colors.textMuted, fontSize: 12 }}>完成进度</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 12 }}>走到了</Text>
               <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-                {goal.progress.done} / {goal.progress.total} 个阶段与事项 · {pct}%
+                {pct}%
               </Text>
             </View>
             <ProgressBar done={goal.progress.done} total={goal.progress.total} height={6} />
             <Text style={{ color: colors.textFaint, fontSize: 11, lineHeight: 16 }}>
-              已完成 {stageDoneCount}/{goal.stages.length} 个阶段、{directDoneCount}/
-              {directTasks.length} 个直接事项；阶段内事项全部完成时阶段自动完成，全部阶段与直接事项完成时目标自动达成。
+              {goal.stages.length} 段路走完了 {stageDoneCount} 段，手头 {directTasks.length} 件事办成了{' '}
+              {directDoneCount} 件。全办完，这个目标就算到了。
             </Text>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <Btn title="＋ 新建事项" onPress={() => setTaskModal({ mode: 'create', stageId: '' })} small />
-          <Btn title="＋ 新建阶段" variant="ghost" onPress={() => setStageModal({ mode: 'create' })} small />
-          <Btn title="编辑目标" variant="ghost" onPress={() => setGoalEditOpen(true)} small />
+          <Btn title="记一件事" onPress={() => setTaskModal({ mode: 'create', stageId: '' })} small />
+          <Btn title="加一段路" variant="ghost" onPress={() => setStageModal({ mode: 'create' })} small />
+          <Btn title="编辑" variant="ghost" onPress={() => setGoalEditOpen(true)} small />
           {isCreator ? (
-            <Btn title="删除目标" variant="ghost" danger small onPress={() => setConfirm({ kind: 'deleteGoal' })} />
+            <Btn title="删除" variant="ghost" danger small onPress={() => setConfirm({ kind: 'deleteGoal' })} />
           ) : null}
         </View>
 
         {completed ? (
           <Text style={styles.note}>
-            目标已达成：所有阶段与直接关联的事项都已完成。新增阶段或事项后会自动回到进行中。
+            到了。新的事加进来，它就又开始往前走。
           </Text>
         ) : null}
 
         <View style={{ gap: 10 }}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>阶段</Text>
+            <Text style={styles.sectionTitle}>路上的关卡</Text>
             <View style={styles.countPill}>
-              <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '700' }}>
+              <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>
                 {goal.stages.length}
               </Text>
             </View>
             <View style={{ flex: 1 }} />
-            <Btn title="＋ 新建阶段" variant="ghost" small onPress={() => setStageModal({ mode: 'create' })} />
+            <Btn title="加一段" variant="ghost" small onPress={() => setStageModal({ mode: 'create' })} />
           </View>
 
           {orderedStages.length === 0 ? (
             <EmptyState
-              title="还没有阶段"
-              description="阶段是通往目标的必经之路。比如目标「能熟练使用英语交流」下可以有「考四级」「考六级」；事项也可以直接关联目标。"
+              title="还没分段"
+              description="把目标拆成几段来走会轻松些。也可以先只记事项，想到再分。"
             >
               <Btn title="＋ 新建阶段" onPress={() => setStageModal({ mode: 'create' })} small />
             </EmptyState>
@@ -376,7 +377,7 @@ export default function GoalDetailPage() {
 
         <View style={{ gap: 10 }}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>直接关联目标的事项</Text>
+            <Text style={styles.sectionTitle}>不分段的事</Text>
             <View style={styles.countPill}>
               <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '700' }}>
                 {directTasks.length}
@@ -398,7 +399,7 @@ export default function GoalDetailPage() {
               ))}
             </View>
           ) : (
-            <Text style={styles.note}>暂时没有直接关联到目标的事项。事项也可以只关联到某个阶段。</Text>
+            <Text style={styles.note}>这些事不挂在任何阶段下，做完一样算数。</Text>
           )}
         </View>
 
@@ -516,23 +517,24 @@ export default function GoalDetailPage() {
 
 function DetailHeader({ title }: { title?: string }) {
   const styles = createStyles()
+  const insets = useSafeAreaInsets()
   return (
     <>
       <Stack.Screen
         options={{
-          headerShown: true,
+          headerShown: false,
           title: title || '目标详情',
-          headerTitleStyle: { color: colors.text, fontSize: 16, fontWeight: '600' },
-          headerStyle: { backgroundColor: colors.bg },
-          headerShadowVisible: false,
-          headerTintColor: colors.text,
         }}
       />
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <Pressable onPress={() => router.back()} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <ChevronLeftIcon size={16} color={colors.textSecondary} />
           <Text style={{ color: colors.textSecondary, fontSize: 13 }}>返回</Text>
         </Pressable>
+        <Text style={styles.topBarTitle} numberOfLines={1}>
+          {title || '目标详情'}
+        </Text>
+        <View style={{ width: 52 }} />
       </View>
     </>
   )
@@ -543,8 +545,16 @@ const createStyles = () => StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    paddingTop: 8,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  topBarTitle: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   card: {
     backgroundColor: colors.panel,

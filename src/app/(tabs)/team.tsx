@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, Stack } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api, ApiError } from '@/lib/api'
 import { formatMD } from '@/lib/date'
 import { sortGoals, sortTasks } from '@/lib/format'
@@ -14,7 +15,8 @@ import { Btn, EmptyState, ErrorBlock, Spinner } from '@/components/ui'
 
 export default function TeamPage() {
   const styles = createStyles()
-  const { goals, dataVersion, refreshAll, toast, notifyError } = useApp()
+  const insets = useSafeAreaInsets()
+  const { user, goals, dataVersion, refreshAll, toast, notifyError } = useApp()
   const [data, setData] = useState<TeamResp | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -69,12 +71,11 @@ export default function TeamPage() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.page}>
+      <View style={[styles.page, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>一起推进</Text>
-            <Text style={styles.title}>团队</Text>
-            <Text style={styles.subtitle}>看看指派给我的事项，以及团队正在共享的目标。</Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.title}>一起做</Text>
+            <Text style={styles.subtitle}>{user?.nickname} 的事，和大家的目标</Text>
           </View>
         </View>
 
@@ -83,24 +84,23 @@ export default function TeamPage() {
             <ErrorBlock message={error} onRetry={() => void refreshAll()} />
           </View>
         ) : loading && !data ? (
-          <Spinner label="正在同步团队事项…" />
+          <Spinner label="正在看看大家…" />
         ) : (
           <ScrollView
             style={{ flex: 1 }}
-            contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 18, paddingBottom: 40 }}
+            contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 22, paddingBottom: 40 }}
           >
             <View style={{ gap: 10 }}>
               <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle}>指派给我的事项</Text>
+                <Text style={styles.sectionTitle}>别人托付给你的</Text>
                 <View style={styles.countPill}>
-                  <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '700' }}>
+                  <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>
                     {assigned.length}
                   </Text>
                 </View>
               </View>
-              <Text style={styles.sectionNote}>按开始、结束时间与优先级排序，逾期事项优先出现在今日</Text>
               {assigned.length > 0 ? (
-                <View style={{ gap: 8 }}>
+                <View style={{ gap: 4 }}>
                   {assigned.map((t) => (
                     <TaskRow
                       key={t.id}
@@ -113,24 +113,23 @@ export default function TeamPage() {
                 </View>
               ) : (
                 <EmptyState
-                  title="暂时没有指派给你的事项"
-                  description="当团队成员在共享目标里把事项指派给你时，会出现在这里。你也可以先进入共享目标自己新建一个事项。"
+                  title="暂时没人找你"
+                  description="队友在共享目标里把事情托付给你时，会出现在这里。"
                 >
-                  <Btn title="查看目标" variant="ghost" small onPress={() => router.push('/(tabs)/goals')} />
+                  <Btn title="去看看目标" variant="ghost" small onPress={() => router.push('/(tabs)/goals')} />
                 </EmptyState>
               )}
             </View>
 
             <View style={{ gap: 10 }}>
               <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle}>共享目标</Text>
+                <Text style={styles.sectionTitle}>一起做的目标</Text>
                 <View style={styles.countPill}>
-                  <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '700' }}>
+                  <Text style={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>
                     {sharedGoals.length}
                   </Text>
                 </View>
               </View>
-              <Text style={styles.sectionNote}>成员都可以查看与编辑目标下的阶段和所有事项</Text>
               {sharedGoals.length > 0 ? (
                 <View style={{ gap: 10 }}>
                   {sharedGoals.map((g) => (
@@ -143,10 +142,10 @@ export default function TeamPage() {
                 </View>
               ) : (
                 <EmptyState
-                  title="还没有共享目标"
-                  description="进入任意目标详情，点击「管理成员」添加成员后，它就会成为共享目标，团队可以一起推进并互相指派事项。"
+                  title="还在单打独斗"
+                  description="在目标详情里点「管理成员」，拉上伙伴，目标就变成大家的事了。"
                 >
-                  <Btn title="去目标里选择一个目标" variant="ghost" small onPress={() => router.push('/(tabs)/goals')} />
+                  <Btn title="挑一个目标" variant="ghost" small onPress={() => router.push('/(tabs)/goals')} />
                 </EmptyState>
               )}
             </View>
@@ -169,16 +168,16 @@ export default function TeamPage() {
 
 const createStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  header: { padding: 16, paddingBottom: 10 },
+  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 },
   eyebrow: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  subtitle: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '300', letterSpacing: 1 },
+  subtitle: { color: colors.textMuted, fontSize: 13 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   sectionNote: { color: colors.textFaint, fontSize: 11.5 },
-  sectionTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  sectionTitle: { color: colors.textSecondary, fontSize: 13, fontWeight: '600', letterSpacing: 0.5 },
   countPill: {
-    backgroundColor: colors.accentSoft,
-    paddingHorizontal: 8,
+    backgroundColor: colors.bgInput,
+    paddingHorizontal: 7,
     paddingVertical: 1,
     borderRadius: 999,
   },

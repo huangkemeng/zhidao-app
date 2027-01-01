@@ -2,9 +2,9 @@ import type { TextStyle, ViewStyle } from 'react-native'
 import type { DisplayStatus, OverdueState } from './format'
 
 /**
- * 主题系统：默认浅色，支持深色切换（与桌面端一致）。
- * colors 是一个动态代理：属性访问时才解析当前主题的值，
- * 配合 ThemeProvider 的重渲染，切换主题后所有内联样式立即生效。
+ * 知到设计语言 ·「纸与墨」
+ * 纸：温润的暖白，像一本摊开的笔记；墨：入夜的深灰，安静托住内容。
+ * 所有颜色集中在这里，页面不写十六进制色值。
  */
 export type ThemeMode = 'light' | 'dark'
 
@@ -33,51 +33,51 @@ export interface Palette {
 }
 
 const lightPalette: Palette = {
-  bg: '#F7F7F8',
+  bg: '#FAF9F7',
   bgElevated: '#FFFFFF',
-  bgInput: '#F0F0F2',
+  bgInput: '#F2F1EE',
   panel: '#FFFFFF',
-  border: '#E4E4E8',
-  borderStrong: '#D2D2D8',
-  text: '#1B1B1F',
-  textSecondary: '#4A4A52',
-  textMuted: '#7A7A84',
-  textFaint: '#A6A6AE',
-  accent: '#5E6AD2',
-  accentSoft: 'rgba(94, 106, 210, 0.12)',
-  danger: '#D93A3F',
-  dangerSoft: 'rgba(217, 58, 63, 0.10)',
-  warn: '#C77D0A',
-  warnSoft: 'rgba(245, 165, 36, 0.14)',
-  ok: '#3E9B4F',
-  okSoft: 'rgba(70, 167, 88, 0.12)',
-  doing: '#5E6AD2',
-  overlay: 'rgba(0, 0, 0, 0.4)',
-  avatarTones: ['#6C79E8', '#E8834C', '#3FB8AE', '#E06A9B', '#5B8DEF', '#9BB05A'],
+  border: '#E9E7E2',
+  borderStrong: '#D8D5CE',
+  text: '#26241F',
+  textSecondary: '#57544C',
+  textMuted: '#8A867C',
+  textFaint: '#B5B1A6',
+  accent: '#2E7D66',
+  accentSoft: 'rgba(46, 125, 102, 0.09)',
+  danger: '#BC5A50',
+  dangerSoft: 'rgba(188, 90, 80, 0.09)',
+  warn: '#B58A3C',
+  warnSoft: 'rgba(199, 154, 74, 0.12)',
+  ok: '#2E7D66',
+  okSoft: 'rgba(46, 125, 102, 0.10)',
+  doing: '#2E7D66',
+  overlay: 'rgba(38, 36, 31, 0.35)',
+  avatarTones: ['#7A6C5D', '#6B7F5E', '#5E7F8A', '#8A6E7C', '#8A7D5E', '#5E6E8A'],
 }
 
 const darkPalette: Palette = {
-  bg: '#0E0E11',
-  bgElevated: '#151519',
-  bgInput: '#1B1B21',
-  panel: '#16161A',
-  border: '#26262C',
-  borderStrong: '#33333B',
-  text: '#F7F8F8',
-  textSecondary: '#B4B8BF',
-  textMuted: '#7E838C',
-  textFaint: '#5A5F66',
-  accent: '#5E6AD2',
-  accentSoft: 'rgba(94, 106, 210, 0.16)',
-  danger: '#E5484D',
-  dangerSoft: 'rgba(229, 72, 77, 0.14)',
-  warn: '#F5A524',
-  warnSoft: 'rgba(245, 165, 36, 0.14)',
-  ok: '#46A758',
-  okSoft: 'rgba(70, 167, 88, 0.16)',
-  doing: '#5E6AD2',
-  overlay: 'rgba(0, 0, 0, 0.55)',
-  avatarTones: ['#6C79E8', '#E8834C', '#3FB8AE', '#E06A9B', '#5B8DEF', '#9BB05A'],
+  bg: '#131211',
+  bgElevated: '#1B1A18',
+  bgInput: '#232220',
+  panel: '#1B1A18',
+  border: '#2E2C28',
+  borderStrong: '#3E3B36',
+  text: '#EAE7E1',
+  textSecondary: '#B8B4AB',
+  textMuted: '#847F75',
+  textFaint: '#5C584F',
+  accent: '#5FA38B',
+  accentSoft: 'rgba(95, 163, 139, 0.12)',
+  danger: '#D07B72',
+  dangerSoft: 'rgba(208, 123, 114, 0.12)',
+  warn: '#CBA35C',
+  warnSoft: 'rgba(203, 163, 92, 0.12)',
+  ok: '#5FA38B',
+  okSoft: 'rgba(95, 163, 139, 0.13)',
+  doing: '#5FA38B',
+  overlay: 'rgba(10, 10, 9, 0.6)',
+  avatarTones: ['#8A7A69', '#7E8F6F', '#6F8B96', '#967E8B', '#8F8569', '#787F96'],
 }
 
 const palettes: Record<ThemeMode, Palette> = {
@@ -87,7 +87,7 @@ const palettes: Record<ThemeMode, Palette> = {
 
 let currentMode: ThemeMode = 'light'
 
-/** 动态调色板：读取时按当前主题解析（默认浅色，与桌面端一致） */
+/** 动态调色板：读取时按当前主题解析（默认浅色） */
 export const colors: Palette = new Proxy({} as Palette, {
   get: (_, key: string) => Reflect.get(palettes[currentMode], key),
 })
@@ -102,53 +102,61 @@ export function applyThemeMode(mode: ThemeMode) {
 }
 
 export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 14,
+  sm: 8,
+  md: 12,
+  lg: 18,
   full: 999,
 } as const
 
 export const spacing = (n: number) => n * 4
 
-export const textStyles = {
-  title: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
+/**
+ * 字阶：正文是说话的语气，标题是呼吸的节奏。
+ * 只用系统衬线与系统字体，不引外部字体。
+ */
+export const font = {
+  serif: undefined as unknown as string,
+  mono: 'monospace',
+}
+
+export const type = {
+  /** 页面大标题：像书封上的一句话 */
+  display: {
+    fontSize: 28,
+    lineHeight: 36,
+    fontWeight: '300',
     color: colors.text,
     letterSpacing: -0.4,
   } as TextStyle,
+  /** 区块标题 */
   heading: {
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 24,
     fontWeight: '600',
     color: colors.text,
+    letterSpacing: -0.2,
   } as TextStyle,
+  /** 正文 */
   body: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
     color: colors.text,
   } as TextStyle,
+  /** 次要说明 */
   secondary: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: colors.textSecondary,
   } as TextStyle,
+  /** 辅助说明 */
   muted: {
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: colors.textMuted,
-  } as TextStyle,
-  label: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
-    color: colors.textMuted,
-    letterSpacing: 0.2,
   } as TextStyle,
 }
 
-/** 卡片容器（颜色动态读取，需在渲染期使用） */
+/** 卡片容器：不是卡片，是一页纸 */
 export function cardStyle(): ViewStyle {
   return {
     backgroundColor: colors.panel,

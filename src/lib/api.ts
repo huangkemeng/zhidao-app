@@ -52,6 +52,10 @@ interface RequestOptions {
 }
 
 async function request<T>(opts: RequestOptions): Promise<T> {
+  const base = getApiBaseUrl()
+  if (!base) {
+    throw new ApiError(0, 'no_server', '还没连接服务器，请先填写服务器地址')
+  }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   const headers: Record<string, string> = {}
@@ -59,7 +63,7 @@ async function request<T>(opts: RequestOptions): Promise<T> {
   if (opts.auth !== false && token) headers.Authorization = `Bearer ${token}`
   let res: Response
   try {
-    res = await fetch(`${getApiBaseUrl()}/api${opts.path}`, {
+    res = await fetch(`${base}/api${opts.path}`, {
       method: opts.method,
       headers,
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),

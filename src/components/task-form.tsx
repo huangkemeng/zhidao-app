@@ -305,7 +305,7 @@ export function TaskForm({
         title={mode === 'create' ? '新建事项' : '编辑事项'}
         subtitle={
           mode === 'create'
-            ? '事项服务于目标：关联到目标或阶段，临时杂事可建为独立事项'
+            ? '跟目标有关的事就挂到目标或阶段下；临时的小事，独立待着就好'
             : task?.title
         }
         onClose={onClose}
@@ -400,7 +400,7 @@ export function TaskForm({
           </Field>
         ) : (
           <Text style={styles.fieldHint}>
-            独立事项适合马上能做完的临时杂事，不归属任何目标或阶段。与目标相关的事项，建议关联到目标或阶段，完成它才能推动目标前进。
+            独立事项就是不归属任何目标的随手事。跟目标有关的事，建议挂到目标或阶段下——做完一件，目标就往前挪一点。
           </Text>
         )}
 

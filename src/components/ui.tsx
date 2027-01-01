@@ -16,6 +16,7 @@ import {
 } from 'react-native'
 import { processEnv } from '@/lib/env'
 import { colors, radius, cardStyle } from '@/lib/theme'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CloseIcon } from './icons'
 
 export function Btn({
@@ -40,7 +41,6 @@ export function Btn({
   const styles = createStyles()
   const bg = variant === 'primary' ? colors.accent : variant === 'danger' ? colors.danger : 'transparent'
   const fg = variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? '#FFFFFF' : colors.textSecondary
-  const borderColor = variant === 'ghost' ? colors.borderStrong : 'transparent'
   return (
     <Pressable
       onPress={onPress}
@@ -49,10 +49,10 @@ export function Btn({
         styles.btn,
         small && styles.btnSmall,
         block && styles.btnBlock,
+        variant === 'ghost' && styles.btnGhost,
         {
           backgroundColor: bg,
-          borderColor,
-          opacity: disabled || busy ? 0.5 : pressed ? 0.82 : 1,
+          opacity: disabled || busy ? 0.45 : pressed ? 0.7 : 1,
         },
       ]}
     >
@@ -214,20 +214,18 @@ export function StatusDot({ status, label }: { status: string; label: string }) 
 
 /** 时间状态标签：正常（绿）/ 逾期（黄）/ 严重逾期（红），state 为空不展示 */
 export function OverdueTag({ state, label }: { state: string | null; label: string }) {
-  if (!state) return null
-  const c = state === 'severe' ? colors.danger : state === 'overdue' ? colors.warn : colors.ok
+  if (!state || state === 'normal') return null
+  const c = state === 'severe' ? colors.danger : colors.warn
   return (
-    <View style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4, backgroundColor: `${c}24` }}>
-      <Text style={{ color: c, fontSize: 10, fontWeight: '600' }}>{label}</Text>
-    </View>
+    <Text style={{ color: c, fontSize: 11, fontWeight: '500' }}>{label}</Text>
   )
 }
 
 export function LevelBadge({ kind }: { kind: 'goal' | 'stage' | 'task' }) {
   const meta = {
-    goal: { label: '目标', color: colors.accent },
-    stage: { label: '阶段', color: '#2B8A83' },
-    task: { label: '事项', color: '#7A5E3A' },
+    goal: { label: '目标', color: colors.textSecondary },
+    stage: { label: '阶段', color: colors.textSecondary },
+    task: { label: '事项', color: colors.textSecondary },
   }[kind]
   return (
     <View
@@ -235,10 +233,10 @@ export function LevelBadge({ kind }: { kind: 'goal' | 'stage' | 'task' }) {
         paddingHorizontal: 6,
         paddingVertical: 1.5,
         borderRadius: 4,
-        backgroundColor: `${meta.color}2E`,
+        backgroundColor: colors.bgInput,
       }}
     >
-      <Text style={{ color: meta.color === colors.accent ? '#9BA6F1' : meta.color, fontSize: 10, fontWeight: '600' }}>
+      <Text style={{ color: meta.color, fontSize: 10, fontWeight: '500' }}>
         {meta.label}
       </Text>
     </View>
@@ -246,15 +244,15 @@ export function LevelBadge({ kind }: { kind: 'goal' | 'stage' | 'task' }) {
 }
 
 export function Chip({ label, tone }: { label: string; tone?: 'accent' | 'warn' | 'danger' | 'ok' }) {
-  const c = tone === 'warn' ? colors.warn : tone === 'danger' ? colors.danger : tone === 'ok' ? colors.ok : colors.accent
+  const c = tone === 'warn' ? colors.warn : tone === 'danger' ? colors.danger : tone === 'ok' ? colors.ok : colors.textMuted
   return (
-    <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: `${c}26` }}>
+    <View style={{ paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 4, backgroundColor: colors.bgInput }}>
       <Text style={{ color: c, fontSize: 10.5, fontWeight: '500' }}>{label}</Text>
     </View>
   )
 }
 
-export function ProgressBar({ done, total, height = 5 }: { done: number; total: number; height?: number }) {
+export function ProgressBar({ done, total, height = 3 }: { done: number; total: number; height?: number }) {
   const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0
   const width = `${pct}%` as DimensionValue
   return (
@@ -286,6 +284,7 @@ export function Sheet({
   maxHeight?: DimensionValue
 }) {
   const styles = createStyles()
+  const insets = useSafeAreaInsets()
   const [anim] = useState(() => new Animated.Value(0))
   useEffect(() => {
     Animated.timing(anim, { toValue: visible ? 1 : 0, duration: 180, useNativeDriver: true }).start()
@@ -300,6 +299,7 @@ export function Sheet({
             styles.sheet,
             {
               maxHeight,
+              marginBottom: insets.bottom,
               opacity: anim,
               transform: [
                 {
@@ -426,6 +426,7 @@ const createStyles = () => StyleSheet.create({
     alignSelf: 'flex-start',
   },
   btnSmall: { paddingHorizontal: 10, paddingVertical: 6 },
+  btnGhost: { borderWidth: 0, paddingHorizontal: 10 },
   btnBlock: { alignSelf: 'stretch' },
   fieldLabel: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
   fieldError: { color: colors.danger, fontSize: 12 },

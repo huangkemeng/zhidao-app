@@ -1,13 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, radius } from '@/lib/theme'
 import { useApp } from '@/state/app-context'
 
 export function ToastHost() {
   const styles = createStyles()
+  const insets = useSafeAreaInsets()
   const { toasts } = useApp()
   if (toasts.length === 0) return null
   return (
-    <View pointerEvents="none" style={styles.stack}>
+    <View pointerEvents="none" style={[styles.stack, { top: insets.top + 12 }]}>
       {toasts.map((t) => {
         const c = t.kind === 'error' ? colors.danger : t.kind === 'info' ? colors.accent : colors.ok
         return (

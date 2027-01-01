@@ -45,8 +45,8 @@ export function TaskRow({
   toggleDisabled = false,
   toggleDisabledReason,
 }: TaskRowProps) {
-  const styles = createStyles()
   const { user } = useApp()
+  const styles = createStyles()
   const [busy, setBusy] = useState(false)
 
   const loopEnded = task.isRecurring && task.status === 'ended'
@@ -72,7 +72,7 @@ export function TaskRow({
       ? `完成于 ${formatDateTimeShort(task.completedAt)}`
       : '已完成'
     : isFutureOccurrence
-      ? `计划于 ${formatMD(displayDay)}`
+      ? `排在 ${formatMD(displayDay)}`
       : task.isRecurring
         ? `下一期 ${isToday ? '今天' : relativeDue(displayDay)}`
         : isToday
@@ -81,7 +81,7 @@ export function TaskRow({
             : '今天'
           : displayDate
             ? `${relativeDue(displayDay)}${!overdue && dueTime ? ` ${dueTime}` : ''}`
-            : '未设日期'
+            : '没定时间'
 
   const disabled = toggleLocked || busy || toggleDisabled
   const toggleLabel = toggleLocked
@@ -90,7 +90,10 @@ export function TaskRow({
       : '已完成'
     : doing
       ? '标记完成'
-      : '标记为进行中'
+      : '开始做'
+  const isMe = Boolean(user && task.assigneeId === user.id)
+
+  const dateColor = overdue ? colors.danger : overdueWarn ? colors.warn : colors.textMuted
 
   const handleToggle = async () => {
     if (disabled) return
@@ -105,17 +108,8 @@ export function TaskRow({
     }
   }
 
-  const dateColor = overdue ? colors.danger : overdueWarn ? colors.warn : colors.textMuted
-
   return (
-    <View
-      style={[
-        styles.row,
-        done && styles.rowDone,
-        overdue && styles.rowOverdue,
-        overdueWarn && styles.rowWarn,
-      ]}
-    >
+    <View style={[styles.row, overdue && styles.rowOverdue]}>
       <Pressable
         onPress={handleToggle}
         disabled={disabled}
@@ -126,11 +120,11 @@ export function TaskRow({
           done && styles.checkDone,
           doing && styles.checkDoing,
           (busy || pressed) && { opacity: 0.6 },
-          disabled && !done && { borderWidth: 1, borderColor: colors.border },
+          disabled && !done && { borderWidth: 1.4, borderColor: colors.border },
         ]}
       >
         {done ? (
-          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>✓</Text>
+          <Text style={styles.checkMark}>✓</Text>
         ) : doing ? (
           <View style={styles.checkDot} />
         ) : null}
@@ -145,7 +139,7 @@ export function TaskRow({
             <View style={[styles.recurChip, loopEnded && { opacity: 0.5 }]}>
               <RepeatIcon size={10} color={colors.textMuted} />
               <Text style={styles.recurText}>
-                {loopEnded ? '循环已结束' : describeRecurrence(task.recurrence)}
+                {loopEnded ? '已结束' : describeRecurrence(task.recurrence)}
               </Text>
             </View>
           ) : null}
@@ -162,11 +156,11 @@ export function TaskRow({
                     onPress={onOpenGoal ? () => onOpenGoal(task.goalId) : undefined}
                     numberOfLines={1}
                   >
-                    目标：{task.goalTitle}
+                    {task.goalTitle}
                   </Text>
                   {task.stageTitle ? (
                     <Text style={[styles.path, { color: colors.textMuted }]} numberOfLines={1}>
-                      阶段：{task.stageTitle}
+                      {task.stageTitle}
                     </Text>
                   ) : null}
                 </>
@@ -177,7 +171,7 @@ export function TaskRow({
                   numberOfLines={1}
                 >
                   {task.goalTitle}
-                  {task.stageTitle ? ` / ${task.stageTitle}` : ''}
+                  {task.stageTitle ? ` · ${task.stageTitle}` : ''}
                 </Text>
               )
             ) : (
@@ -185,39 +179,36 @@ export function TaskRow({
             )
           ) : null}
           <Text style={[styles.due, { color: dateColor }]} numberOfLines={1}>
-            {overdue
-              ? showRange
-                ? `${formatMDTime(task.startDate)} – ${formatMDTime(displayDate)} · ${dateText}`
-                : `${formatMDTime(displayDate)} · ${dateText}`
-              : showRange
-                ? `${formatMDTime(task.startDate)} – ${dateText}`
-                : dateText}
+            {showRange ? `${formatMDTime(task.startDate)} 起 · ` : ''}
+            {dateText}
           </Text>
           <OverdueTag state={overdueState} label={overdueStateLabel(overdueState)} />
         </View>
-        <View style={styles.footLine}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Avatar name={task.assigneeName || '未'} size={16} />
-            <Text style={styles.assignee} numberOfLines={1}>
-              {task.assigneeName || '未指派'}
-              {user && task.assigneeId === user.id ? '（我）' : ''}
-            </Text>
+        {!done || task.completedByName ? (
+          <View style={styles.footLine}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Avatar name={task.assigneeName || '未'} size={16} />
+              <Text style={styles.assignee} numberOfLines={1}>
+                {task.assigneeName || '还没定人'}
+                {isMe ? '（你）' : ''}
+              </Text>
+            </View>
+            {done && task.completedByName && task.completedBy !== task.assigneeId ? (
+              <Text style={styles.byText} numberOfLines={1}>
+                {task.completedByName} 帮忙完成的
+              </Text>
+            ) : null}
           </View>
-          {done && task.completedByName && task.completedBy !== task.assigneeId ? (
-            <Text style={styles.byText} numberOfLines={1}>
-              由 {task.completedByName} 完成
-            </Text>
-          ) : null}
-        </View>
+        ) : null}
       </Pressable>
     </View>
   )
 }
 
 function overdueStateLabel(state: string | null): string {
-  if (state === 'severe') return '严重逾期'
-  if (state === 'overdue') return '逾期'
-  return '正常'
+  if (state === 'severe') return '过了'
+  if (state === 'overdue') return '该开始了'
+  return '正好'
 }
 
 function taskDisplayQuadrant(task: TaskItem): string {
@@ -227,39 +218,37 @@ function taskDisplayQuadrant(task: TaskItem): string {
 const createStyles = () => StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: 10,
-    padding: 12,
-    borderRadius: radius.md,
-    backgroundColor: colors.panel,
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  rowDone: { opacity: 0.55 },
-  rowOverdue: { borderColor: `${colors.danger}66` },
-  rowWarn: { borderColor: `${colors.warn}55` },
+  rowOverdue: { opacity: 1 },
   check: {
     width: 22,
     height: 22,
     borderRadius: radius.full,
-    borderWidth: 1.5,
+    borderWidth: 1.4,
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
+    marginTop: 2,
   },
   checkDone: { backgroundColor: colors.ok, borderColor: colors.ok },
   checkDoing: { borderColor: colors.doing },
-  checkDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.doing },
+  checkDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.doing },
+  checkMark: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   main: { flex: 1, gap: 5 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  title: { color: colors.text, fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  titleDone: { textDecorationLine: 'line-through', color: colors.textMuted },
+  title: { color: colors.text, fontSize: 15, fontWeight: '500', flexShrink: 1, lineHeight: 21 },
+  titleDone: { textDecorationLine: 'line-through', color: colors.textMuted, fontWeight: '400' },
   recurChip: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   recurText: { color: colors.textMuted, fontSize: 11 },
-  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 },
-  path: { color: colors.accent, fontSize: 11.5, flexShrink: 2 },
-  due: { fontSize: 11.5 },
-  footLine: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 3 },
-  assignee: { color: colors.textMuted, fontSize: 11.5 },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  path: { color: colors.textMuted, fontSize: 12, flexShrink: 2 },
+  due: { fontSize: 12 },
+  footLine: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  assignee: { color: colors.textMuted, fontSize: 12 },
   byText: { color: colors.textFaint, fontSize: 11 },
 })

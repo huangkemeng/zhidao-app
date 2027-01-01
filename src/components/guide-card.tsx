@@ -39,8 +39,8 @@ export function GuideCard() {
     <View style={styles.card}>
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.kicker}>使用方法</Text>
-          <Text style={styles.title}>事项服务于目标，三步把想法落到今天</Text>
+          <Text style={styles.kicker}>从哪开始</Text>
+          <Text style={styles.title}>想清楚一件事，再动手做它</Text>
         </View>
         <Pressable onPress={dismiss} hitSlop={8} style={styles.close}>
           <CloseIcon size={15} color={colors.textMuted} />
@@ -49,35 +49,35 @@ export function GuideCard() {
 
       <View style={{ gap: 10 }}>
         <Step
-          icon={<FlagIcon size={12} color="#9BA6F1" />}
+          icon={<FlagIcon size={12} color="#8A7A69" />}
           badge="目标"
-          badgeColor="#9BA6F1"
-          title="想长期达成的结果"
-          text="写清楚最终想成为什么样，例如「能熟练使用英语交流」。"
+          badgeColor="#8A7A69"
+          title="想成为什么样"
+          text="比如：能熟练使用英语交流。"
         />
         <Step
-          icon={<DiamondIcon size={12} color="#3FB8AE" />}
+          icon={<DiamondIcon size={12} color="#7E8F6F" />}
           badge="阶段"
-          badgeColor="#7ED4CC"
-          title="通往目标的关键一步"
-          text="例如「考四级」「考六级」。"
+          badgeColor="#7E8F6F"
+          title="路上先迈过哪几道坎"
+          text="比如：考四级、考六级。"
         />
         <Step
-          icon={<CheckSquareIcon size={12} color="#D9B26A" />}
+          icon={<CheckSquareIcon size={12} color="#6F8B96" />}
           badge="事项"
-          badgeColor="#D9B26A"
-          title="某一天能完成的具体事"
-          text="例如「学习从句」。与目标相关的事项请关联到目标或阶段，完成它才能推动目标前进；临时杂事可建为独立事项。"
+          badgeColor="#6F8B96"
+          title="今天能做完的那件事"
+          text="比如：学习从句。跟目标有关的事挂到目标或阶段下，杂事就让它独立待着。"
         />
       </View>
 
       <View style={styles.actions}>
         <Btn
-          title={goals.length ? '查看我的目标' : '创建第一个目标'}
+          title={goals.length ? '去看看我的目标' : '写下第一个目标'}
           small
           onPress={() => router.push('/(tabs)/goals')}
         />
-        <Btn title="知道了" variant="ghost" small onPress={dismiss} />
+        <Btn title="先自己逛逛" variant="ghost" small onPress={dismiss} />
       </View>
     </View>
   )

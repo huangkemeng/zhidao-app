@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { Stack } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Application from 'expo-application'
 import { api, ApiError } from '@/lib/api'
 import { formatYMD, localDateOfISO } from '@/lib/date'
@@ -28,6 +29,7 @@ export default function MePage() {
     allowTextSelection,
     setAllowTextSelection,
   } = useApp()
+  const insets = useSafeAreaInsets()
   const [nickname, setNickname] = useState(user?.nickname || '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -135,18 +137,17 @@ export default function MePage() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.page}>
+      <View style={[styles.page, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>个人中心</Text>
-            <Text style={styles.title}>我的</Text>
-            <Text style={styles.subtitle}>管理昵称与账号，查看自己的参与情况。</Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.title}>你</Text>
+            <Text style={styles.subtitle}>账号与偏好都在这里</Text>
           </View>
         </View>
 
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 14, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: 20, paddingTop: 4, gap: 16, paddingBottom: 40 }}
         >
           <View style={styles.card}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -160,7 +161,7 @@ export default function MePage() {
                 </Text>
                 {joined ? (
                   <Text style={{ color: colors.textFaint, fontSize: 11 }}>
-                    注册于 {formatYMD(joined)}
+                    {formatYMD(joined)} 来的
                   </Text>
                 ) : null}
               </View>
@@ -169,7 +170,7 @@ export default function MePage() {
             <Field
               label="昵称"
               error={error}
-              hint={error ? undefined : '昵称会显示在团队成员、负责人和完成记录中。'}
+              hint={error ? undefined : '大家怎么叫你'}
             >
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                 <View style={{ flex: 1 }}>
@@ -185,22 +186,20 @@ export default function MePage() {
             </Field>
           </View>
 
-          <Text style={styles.syncNote}>使用同一账号在任意设备登录即可同步。</Text>
-
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>我的参与</Text>
+            <Text style={styles.cardTitle}>走到哪儿了</Text>
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
                 <Text style={styles.statNum}>{goals.length}</Text>
-                <Text style={styles.statLabel}>参与目标</Text>
+                <Text style={styles.statLabel}>在意的目标</Text>
               </View>
               <View style={styles.statItem}>
                 <Text style={styles.statNum}>{myPending}</Text>
-                <Text style={styles.statLabel}>我负责的待完成</Text>
+                <Text style={styles.statLabel}>手上的事</Text>
               </View>
               <View style={styles.statItem}>
                 <Text style={styles.statNum}>{myShared}</Text>
-                <Text style={styles.statLabel}>我创建的共享</Text>
+                <Text style={styles.statLabel}>一起做的</Text>
               </View>
             </View>
           </View>
@@ -208,15 +207,15 @@ export default function MePage() {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>提醒</Text>
             <SwitchRow
-              label="事项到点提醒"
-              hint="未来 48 小时内到点的事项会发系统通知，应用在后台或被关闭时同样送达。"
+              label="到点叫我"
+              hint="快到点的事会提醒你，应用在后台也照常。"
               value={notifSettings.taskReminders}
               onChange={(v) => void toggleTaskReminders(v)}
             />
             <View style={styles.divider} />
             <SwitchRow
-              label="每日待办提醒"
-              hint="每天固定时间提醒你查看今天要做的事。"
+              label="每天叫一次"
+              hint="固定时间，问问你今天打算做什么。"
               value={notifSettings.dailySummary}
               onChange={(v) => void toggleDailySummary(v)}
             />
@@ -231,8 +230,8 @@ export default function MePage() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>外观与通用</Text>
-            <Field label="主题" hint="默认浅色；切换后立即生效。">
+            <Text style={styles.cardTitle}>外观</Text>
+            <Field label="主题">
               <Segmented
                 options={[
                   { value: 'light', label: '浅色' },
@@ -244,20 +243,20 @@ export default function MePage() {
             </Field>
             <View style={styles.divider} />
             <SwitchRow
-              label="允许在应用内选中并复制文本"
-              hint="默认关闭，避免点击时误选；打开后可长按选中界面文字并复制。"
+              label="允许选中文字复制"
+              hint="关着的时候不容易误触；想要复制时再打开。"
               value={allowTextSelection}
               onChange={(v) => void setAllowTextSelection(v)}
             />
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>服务器</Text>
+            <Text style={styles.cardTitle}>数据在哪儿</Text>
             <Pressable style={styles.timeBtn} onPress={() => setServerOpen(true)}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
                 <ServerIcon size={16} color={colors.textMuted} />
                 <Text style={{ color: colors.textSecondary, fontSize: 12.5, flexShrink: 1 }} numberOfLines={1} selectable={allowTextSelection}>
-                  {getApiBaseUrl()}
+                  {getApiBaseUrl() || '还没配置，点这里填写'}
                 </Text>
               </View>
               {usingCustomServer ? (
@@ -266,16 +265,12 @@ export default function MePage() {
                 </View>
               ) : null}
             </Pressable>
-            <Text style={{ color: colors.textFaint, fontSize: 11, lineHeight: 16 }}>
-              对接私有化部署的 zhidao-serverless 后端时，在这里填入自建服务地址；默认使用 .env 配置的官方地址。修改后会退出登录以重新连接。
+            <Text style={{ color: colors.textFaint, fontSize: 11.5, lineHeight: 17 }}>
+              自建了后端的话，把地址填在这里；改完需要重新登录一次。
             </Text>
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>账号操作</Text>
-            <Text style={{ color: colors.textFaint, fontSize: 11.5, lineHeight: 16 }}>
-              退出后会清除本机登录状态，需要重新登录才能继续同步数据。云端数据不受影响。
-            </Text>
             <Btn
               title="退出登录"
               variant="ghost"
@@ -292,9 +287,9 @@ export default function MePage() {
 
       <ConfirmDialog
         visible={logoutOpen}
-        title="退出登录？"
-        message="退出后会清除本机登录状态，需要重新登录才能继续同步数据。云端数据不受影响。"
-        confirmLabel="退出登录"
+        title="要走了？"
+        message="本机的登录状态会被清除，云端的事还在原处，随时回来。"
+        confirmLabel="退出"
         danger
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => {
@@ -306,7 +301,7 @@ export default function MePage() {
       <Sheet
         visible={serverOpen}
         title="服务器地址"
-        subtitle="留空恢复默认（.env 中配置的地址）"
+        subtitle="留空则清除应用内地址，回到 .env 配置的默认值"
         onClose={() => setServerOpen(false)}
         footer={
           <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
@@ -370,10 +365,10 @@ function splitHm(hm: string): { hour: number; minute: number } {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  header: { padding: 16, paddingBottom: 10 },
+  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 },
   eyebrow: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  subtitle: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '300', letterSpacing: 1 },
+  subtitle: { color: colors.textMuted, fontSize: 13 },
   card: {
     backgroundColor: colors.panel,
     borderWidth: 1,
@@ -394,7 +389,7 @@ const styles = StyleSheet.create({
   statNum: { color: colors.text, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   statLabel: { color: colors.textMuted, fontSize: 10.5 },
   divider: { height: 1, backgroundColor: colors.border },
-  syncNote: { color: colors.textFaint, fontSize: 11.5, marginTop: -4 },
+
   timeBtn: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, Stack } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api, ApiError } from '@/lib/api'
 import {
   formatFull,
@@ -38,6 +39,7 @@ function sameMonth(y: number, m: number, d: string): boolean {
 
 export default function CalendarPage() {
   const styles = createStyles()
+  const insets = useSafeAreaInsets()
   const { user, goals, dataVersion, refreshAll, toast, notifyError } = useApp()
   const now = new Date()
   const [year, setYear] = useState(now.getFullYear())
@@ -172,14 +174,12 @@ export default function CalendarPage() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.page}>
+      <View style={[styles.page, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>时间排期</Text>
-            <Text style={styles.title}>日历</Text>
-            <Text style={styles.subtitle}>未来周期的循环事项会提前排进日历，点击某天查看安排。</Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.title}>日子</Text>
+            <Text style={styles.subtitle}>循环的事会提前排好，点开一天看看</Text>
           </View>
-          <Btn title="＋ 新建目标" variant="ghost" small onPress={() => setGoalModalOpen(true)} />
         </View>
 
         <View style={styles.toolbar}>
@@ -191,20 +191,21 @@ export default function CalendarPage() {
             <ChevronRightIcon size={17} color={colors.textSecondary} />
           </Pressable>
           <View style={{ flex: 1 }} />
-          <Btn title="今天" variant="ghost" small onPress={goToday} />
-          <Btn title="＋ 新建" small onPress={() => setTaskModal({ mode: 'create', date: selectedDate })} />
+          <Btn title="写个目标" variant="ghost" small onPress={() => setGoalModalOpen(true)} />
+          <Btn title="回到今天" variant="ghost" small onPress={goToday} />
+          <Btn title="记一件事" small onPress={() => setTaskModal({ mode: 'create', date: selectedDate })} />
         </View>
 
         <View style={styles.filterRow}>
           <Pressable style={styles.filterChip} onPress={() => setFilterSheet('goal')}>
             <Text style={styles.filterText} numberOfLines={1}>
-              目标：{goalFilter === 'all' ? '全部' : goalFilter === '__standalone__' ? '独立事项' : goals.find((g) => g.id === goalFilter)?.title || '全部'}
+              {goalFilter === 'all' ? '所有目标' : goalFilter === '__standalone__' ? '独立的事' : goals.find((g) => g.id === goalFilter)?.title || '所有目标'}
             </Text>
             <Text style={styles.filterArrow}>▾</Text>
           </Pressable>
           <Pressable style={styles.filterChip} onPress={() => setFilterSheet('assignee')}>
             <Text style={styles.filterText} numberOfLines={1}>
-              负责人：{assigneeFilter === 'all' ? '全部' : assigneeOptions.find((a) => a.id === assigneeFilter)?.nickname || '全部'}
+              {assigneeFilter === 'all' ? '所有人' : assigneeOptions.find((a) => a.id === assigneeFilter)?.nickname || '所有人'}
             </Text>
             <Text style={styles.filterArrow}>▾</Text>
           </Pressable>
@@ -409,8 +410,8 @@ export default function CalendarPage() {
               </View>
             ) : (
               <EmptyState
-                title={loading ? '正在加载这一天…' : '这一天没有安排事项'}
-                description={loading ? undefined : '可以新建一个事项，或点击其他日期查看当天安排。'}
+                title={loading ? '正在看这一天…' : '这天是空的'}
+                description={loading ? undefined : '没有安排。歇一天也挺好，或者随手记一件。'}
               />
             )}
 
@@ -418,7 +419,7 @@ export default function CalendarPage() {
               {selectedDate !== today ? (
                 <Btn title="回到今天" variant="ghost" small onPress={goToday} />
               ) : (
-                <Text style={styles.dayTip}>逾期的事项会一直保留在这里，直到完成或调整日期。</Text>
+                <Text style={styles.dayTip}>没做完的事会一直在这儿等你，不用急。</Text>
               )}
             </View>
           </View>
@@ -447,7 +448,7 @@ export default function CalendarPage() {
       {filterSheet ? (
         <OptionSheet
           visible
-          title={filterSheet === 'goal' ? '按目标筛选' : '按负责人筛选'}
+          title={filterSheet === 'goal' ? '看哪个目标' : '看谁的事'}
           options={
             filterSheet === 'goal'
               ? [
@@ -522,10 +523,10 @@ function DayTaskRow({
 
 const createStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  header: { padding: 16, paddingBottom: 10 },
+  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 },
   eyebrow: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  subtitle: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '300', letterSpacing: 1 },
+  subtitle: { color: colors.textMuted, fontSize: 13 },
   toolbar: {
     flexDirection: 'row',
     alignItems: 'center',

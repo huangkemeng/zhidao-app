@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, Stack } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api } from '@/lib/api'
 import { formatMD } from '@/lib/date'
 import { QUADRANT_MAP, quadrantOf, sortGoals } from '@/lib/format'
-import { colors } from '@/lib/theme'
+import { colors, radius } from '@/lib/theme'
 import type { Goal, TaskItem } from '@/lib/types'
 import { useApp } from '@/state/app-context'
 import { GoalForm, StageForm } from '@/components/goal-forms'
@@ -12,7 +13,6 @@ import { TaskForm } from '@/components/task-form'
 import { GoalCard } from '@/components/goal-card'
 import { BoardView, QuadrantView } from '@/components/goal-views'
 import { Btn, EmptyState, ErrorBlock, Segmented, Spinner } from '@/components/ui'
-import { DiamondIcon, FlagIcon } from '@/components/icons'
 
 type GoalsView = 'list' | 'board' | 'quadrant'
 type GoalModalState = { mode: 'create' } | { mode: 'edit'; goal: Goal }
@@ -33,6 +33,7 @@ function quadrantFlags(quadrant?: string): { important?: boolean; urgent?: boole
 
 export default function GoalsPage() {
   const styles = createStyles()
+  const insets = useSafeAreaInsets()
   const { goals, goalsLoading, goalsError, refreshGoals, refreshAll, toast, notifyError } = useApp()
   const [view, setView] = useState<GoalsView>('list')
   const [goalModal, setGoalModal] = useState<GoalModalState | null>(null)
@@ -88,34 +89,25 @@ export default function GoalsPage() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.page}>
+      <View style={[styles.page, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>目标地图</Text>
-            <Text style={styles.title}>目标</Text>
-            <Text style={styles.subtitle}>目标是方向，阶段是路线，事项是今天要做的事。</Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.title}>想去的远方</Text>
+            <Text style={styles.subtitle}>{goals.length > 0 ? `${goals.length} 个目标在路上` : '还没有写下目标'}</Text>
           </View>
-          <Btn title="＋ 新建目标" onPress={() => setGoalModal({ mode: 'create' })} small />
+          <Btn title="＋ 写一个" onPress={() => setGoalModal({ mode: 'create' })} small />
         </View>
 
         <View style={styles.hierarchyStrip}>
           <View style={styles.hierarchyFlow}>
-            <View style={[styles.levelBadge, { backgroundColor: 'rgba(108, 121, 232, 0.18)' }]}>
-              <FlagIcon size={11} color="#9BA6F1" />
-              <Text style={{ color: '#9BA6F1', fontSize: 10.5, fontWeight: '600' }}>目标</Text>
-            </View>
-            <Text style={styles.hierarchyArrow}>→</Text>
-            <View style={[styles.levelBadge, { backgroundColor: 'rgba(63, 184, 174, 0.16)' }]}>
-              <DiamondIcon size={11} color="#7ED4CC" />
-              <Text style={{ color: '#7ED4CC', fontSize: 10.5, fontWeight: '600' }}>阶段</Text>
-            </View>
-            <Text style={styles.hierarchyArrow}>→</Text>
-            <View style={[styles.levelBadge, { backgroundColor: 'rgba(217, 178, 106, 0.16)' }]}>
-              <Text style={{ color: '#D9B26A', fontSize: 10.5, fontWeight: '600' }}>事项</Text>
-            </View>
+            <Text style={styles.levelBadge}>目标</Text>
+            <Text style={styles.hierarchyArrow}>·</Text>
+            <Text style={styles.levelBadge}>阶段</Text>
+            <Text style={styles.hierarchyArrow}>·</Text>
+            <Text style={styles.levelBadge}>事项</Text>
           </View>
           <Text style={styles.hierarchyText}>
-            先写目标（想达成的结果，如「能熟练使用英语交流」），再拆阶段（如「考四级」），最后列出事项（如「学习从句」）。相关事项请挂在目标或阶段下，用完成事项来推进目标；临时杂事可建为独立事项。
+            目标是想去的地方，阶段是路上的关卡，事项是今天走的那一步。随手记的小事也可以独立存在。
           </Text>
         </View>
 
@@ -138,12 +130,12 @@ export default function GoalsPage() {
         ) : goalsLoading && goals.length === 0 ? (
           <Spinner label="正在整理目标…" />
         ) : goals.length === 0 ? (
-          <View style={{ padding: 16 }}>
+          <View style={{ padding: 20 }}>
             <EmptyState
-              title="还没有目标"
-              description="先写下一个真正想达成的目标，再把它拆成阶段，以及今天就能完成的事项。"
+              title="还没写下第一个目标"
+              description="想一件最近很想做成的事，写下来，今天为它走一小步。"
             >
-              <Btn title="＋ 新建目标" onPress={() => setGoalModal({ mode: 'create' })} small />
+              <Btn title="写一个目标" onPress={() => setGoalModal({ mode: 'create' })} small />
             </EmptyState>
           </View>
         ) : view === 'list' ? (
@@ -223,31 +215,24 @@ const createStyles = () => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    padding: 16,
-    paddingBottom: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
   },
   eyebrow: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  subtitle: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '300', letterSpacing: 1 },
+  subtitle: { color: colors.textMuted, fontSize: 13 },
   hierarchyStrip: {
-    marginHorizontal: 16,
-    marginBottom: 10,
-    backgroundColor: colors.panel,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    padding: 12,
-    gap: 8,
+    marginHorizontal: 20,
+    marginBottom: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    backgroundColor: colors.bgInput,
+    borderRadius: radius.md,
+    gap: 6,
   },
-  hierarchyFlow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  levelBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
+  hierarchyFlow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  levelBadge: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', letterSpacing: 2 },
   hierarchyArrow: { color: colors.textFaint, fontSize: 11 },
-  hierarchyText: { color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
+  hierarchyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
 })

@@ -102,7 +102,7 @@ npx expo export --platform android   # 打包自检
 
 ## 配置
 
-API 基础地址不写死在代码里，优先级为：**应用内设置 > .env > 本地默认**。
+API 基础地址不写死在代码里，优先级为：**应用内设置 > .env**。两者都为空时，登录页会提示先填写服务器地址。
 
 1. `.env`（参照 `.env.example`）：
 
@@ -112,13 +112,13 @@ EXPO_PUBLIC_API_URL=https://api.example.com   # 只填域名和端口，不带 /
 
 构建时注入，修改后需重启开发服务器或重新构建。
 
-2. 应用内覆盖：「我的 → 服务器地址」，保存到系统安全存储并立即生效（修改后需重新登录），优先级高于 `.env`，适合在同一安装包里切换官方实例与自建实例。
+2. 应用内覆盖：登录页未配置时会提示填写，登录后也可在「我的 → 服务器地址」修改。保存到系统安全存储并立即生效（修改后需重新登录），优先级高于 `.env`，适合在同一安装包里切换官方实例与自建实例。
 
 > 本仓库只有客户端，不内置任何后端。接口文档位于 `<API_BASE_URL>/swagger`，除注册 / 登录外的请求都要带 `Authorization: Bearer <token>`。
 
 ### 自建后端
 
-后端是独立仓库 [zhidao-serverless](https://github.com/huangkemeng/zhidao-serverless)（Cloudflare Workers），私有化部署一份，把自己的地址填进 `.env` 或「我的 → 服务器地址」即可，数据完全在自己的库里。本地开发默认监听 `http://localhost:8787`，与 `.env.example` 的默认值一致；完整的部署步骤见 [zhidao-desktop 的「自建后端」章节](https://github.com/huangkemeng/zhidao-desktop#自建后端)。
+后端是独立仓库 [zhidao-serverless](https://github.com/huangkemeng/zhidao-serverless)（Cloudflare Workers），私有化部署一份，把自己的地址填进 `.env` 或登录页提示里（也可在「我的 → 服务器地址」修改）即可，数据完全在自己的库里。本地开发可在 `.env` 里填 `http://localhost:8787`（zhidao-serverless 默认监听端口）；完整的部署步骤见 [zhidao-desktop 的「自建后端」章节](https://github.com/huangkemeng/zhidao-desktop#自建后端)。
 
 ## 安全与隐私
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, Stack } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api, ApiError } from '@/lib/api'
 import { formatFull, formatMD, todayStr } from '@/lib/date'
 import { sortTasks } from '@/lib/format'
 import { syncTaskReminders } from '@/lib/notifications'
-import { colors, radius } from '@/lib/theme'
+import { colors } from '@/lib/theme'
 import type { TaskItem, TodayResp } from '@/lib/types'
 import { useApp } from '@/state/app-context'
 import { TaskRow } from '@/components/task-row'
@@ -16,6 +17,7 @@ import { ChevronDownIcon, ChevronRightIcon, ClockIcon } from '@/components/icons
 
 export default function TodayPage() {
   const styles = createStyles()
+  const insets = useSafeAreaInsets()
   const { goals, dataVersion, refreshAll, toast, notifyError, notifSettings } = useApp()
   const [scope, setScope] = useState<'mine' | 'all'>('mine')
   const [data, setData] = useState<TodayResp | null>(null)
@@ -83,14 +85,13 @@ export default function TodayPage() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.page}>
+      <View style={[styles.page, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>{dateLabel}</Text>
-            <Text style={styles.title}>今日</Text>
-            <Text style={styles.subtitle}>先做最重要的那件，其他的交给日历和团队。</Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={styles.title}>今天</Text>
+            <Text style={styles.subtitle}>{dateLabel}</Text>
           </View>
-          <Btn title="＋ 新建事项" onPress={() => setCreateOpen(true)} small />
+          <Btn title="记一件事" onPress={() => setCreateOpen(true)} small />
         </View>
 
         <GuideCard />
@@ -98,8 +99,8 @@ export default function TodayPage() {
         <View style={styles.scopeRow}>
           <Segmented
             options={[
-              { value: 'mine', label: '只看我的' },
-              { value: 'all', label: '全部成员' },
+              { value: 'mine', label: '我的' },
+              { value: 'all', label: '大家的' },
             ]}
             value={scope}
             onChange={setScope}
@@ -107,20 +108,19 @@ export default function TodayPage() {
         </View>
 
         <View style={styles.statsRow}>
-          <View style={[styles.statCard, { borderColor: `${colors.danger}55` }]}>
-            <Text style={styles.statLabel}>逾期</Text>
-            <Text style={[styles.statNum, { color: colors.danger }]}>{overdue.length}</Text>
-            <Text style={styles.statHint}>件需要尽快处理</Text>
+          <View style={styles.statCard}>
+            <Text style={[styles.statNum, overdue.length > 0 ? { color: colors.danger } : { color: colors.textFaint }]}>
+              {overdue.length}
+            </Text>
+            <Text style={styles.statLabel}>等着补</Text>
           </View>
-          <View style={[styles.statCard, { borderColor: colors.border }]}>
-            <Text style={styles.statLabel}>今天要做</Text>
-            <Text style={styles.statNum}>{todayItems.length}</Text>
-            <Text style={styles.statHint}>个事项排在今天</Text>
+          <View style={styles.statCard}>
+            <Text style={[styles.statNum, { color: colors.text }]}>{todayItems.length}</Text>
+            <Text style={styles.statLabel}>今天做</Text>
           </View>
-          <View style={[styles.statCard, { borderColor: `${colors.ok}44` }]}>
-            <Text style={styles.statLabel}>今日已完成</Text>
+          <View style={styles.statCard}>
             <Text style={[styles.statNum, { color: colors.ok }]}>{completed.length}</Text>
-            <Text style={styles.statHint}>件已经打勾</Text>
+            <Text style={styles.statLabel}>已完成</Text>
           </View>
         </View>
 
@@ -137,9 +137,8 @@ export default function TodayPage() {
               <Section
                 markColor={colors.danger}
                 markIcon={<ClockIcon size={13} color={colors.danger} />}
-                title="逾期"
+                title="先补这些"
                 count={overdue.length}
-                note="已过结束时间，尽快处理或调整时间"
               >
                 {overdue.map((t) => (
                   <TaskRow
@@ -155,9 +154,8 @@ export default function TodayPage() {
 
             <Section
               markColor={colors.accent}
-              title="今天要做"
+              title="今天做"
               count={todayItems.length}
-              note={overdue.length + todayItems.length > 0 ? '按开始、结束时间与优先级排序，循环事项完成后会自动推进' : undefined}
             >
               {todayItems.length > 0 ? (
                 todayItems.map((t) => (
@@ -171,24 +169,23 @@ export default function TodayPage() {
                 ))
               ) : (
                 <EmptyState
-                  title={overdue.length > 0 ? '今天没有新安排的事项' : '今天还没有安排事项'}
+                  title={overdue.length > 0 ? '今天没有新安排' : '今天还很空'}
                   description={
                     overdue.length > 0
-                      ? '先处理上面的逾期事项，或者从目标里再拆一个今天能完成的事项。'
-                      : '从目标出发，拆出一个今天就能完成的事项；完成它，目标才会向前一步。循环的事项每天会自动出现。'
+                      ? '先把上面欠的补上，或者从目标里挑一小步。'
+                      : '从目标里挑一小步，或者随手记一件要做的事。'
                   }
                 >
-                  <Btn title="＋ 新建事项" onPress={() => setCreateOpen(true)} small />
-                  <Btn title="查看目标" variant="ghost" small onPress={() => router.push('/(tabs)/goals')} />
+                  <Btn title="记一件事" onPress={() => setCreateOpen(true)} small />
+                  <Btn title="看看目标" variant="ghost" small onPress={() => router.push('/(tabs)/goals')} />
                 </EmptyState>
               )}
             </Section>
 
             <Section
               markColor={colors.ok}
-              title="今日已完成"
+              title="做完了"
               count={completed.length}
-              note="循环事项仅完成当天可撤销"
               collapsible
               open={completedOpen}
               onToggle={() => setCompletedOpen((v) => !v)}
@@ -204,9 +201,7 @@ export default function TodayPage() {
                   />
                 ))
               ) : (
-                <Text style={styles.mutedLine}>
-                  今天还没有完成的事项，完成一件后会出现在这里。
-                </Text>
+                <Text style={styles.mutedLine}>完成一件，它就会来这里等你回头看。</Text>
               )}
             </Section>
           </ScrollView>
@@ -298,41 +293,40 @@ const createStyles = () => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    padding: 16,
-    paddingBottom: 10,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 14,
   },
   eyebrow: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
-  subtitle: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '300', letterSpacing: 1 },
+  subtitle: { color: colors.textMuted, fontSize: 13 },
   scopeRow: { paddingHorizontal: 16, paddingBottom: 10 },
   statsRow: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 16,
+    gap: 0,
+    paddingHorizontal: 20,
     paddingBottom: 14,
   },
   statCard: {
     flex: 1,
-    backgroundColor: colors.panel,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: 10,
+    alignItems: 'center',
+    paddingVertical: 8,
     gap: 2,
   },
-  statLabel: { color: colors.textMuted, fontSize: 11 },
-  statNum: { color: colors.text, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  statLabel: { color: colors.textMuted, fontSize: 11.5 },
+  statNum: { color: colors.text, fontSize: 24, fontWeight: '300', fontVariant: ['tabular-nums'] },
   statHint: { color: colors.textFaint, fontSize: 10 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 20, marginBottom: 4 },
   mark: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
+    width: 18,
+    height: 18,
+    borderRadius: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  markDot: { width: 8, height: 8, borderRadius: 4 },
-  sectionTitle: { color: colors.text, fontSize: 14.5, fontWeight: '700' },
-  countPill: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 999 },
+  markDot: { width: 5, height: 5, borderRadius: 3 },
+  sectionTitle: { color: colors.textSecondary, fontSize: 13, fontWeight: '600', letterSpacing: 0.5 },
+  countPill: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999 },
   sectionNote: { color: colors.textFaint, fontSize: 11 },
   mutedLine: { color: colors.textFaint, fontSize: 12.5, padding: 8 },
 })
