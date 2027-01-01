@@ -144,18 +144,15 @@ function NativeDate({
 }) {
   const [temp, setTemp] = useState(value)
   const pad = (n: number) => String(n).padStart(2, '0')
+  const toIso = (selected: Date) =>
+    `${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}`
   if (process.env.EXPO_OS === 'android') {
     return (
       <DateTimePicker
         value={value}
         mode="date"
-        onChange={(_, selected) => {
-          if (!selected) {
-            onCancel()
-            return
-          }
-          onChange(`${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}`)
-        }}
+        onValueChange={(_, selected) => onChange(toIso(selected))}
+        onDismiss={onCancel}
       />
     )
   }
@@ -167,12 +164,7 @@ function NativeDate({
       footer={
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'flex-end' }}>
           <Btn title="取消" variant="ghost" onPress={onCancel} />
-          <Btn
-            title="确定"
-            onPress={() =>
-              onChange(`${temp.getFullYear()}-${pad(temp.getMonth() + 1)}-${pad(temp.getDate())}`)
-            }
-          />
+          <Btn title="确定" onPress={() => onChange(toIso(temp))} />
         </View>
       }
     >
@@ -181,9 +173,7 @@ function NativeDate({
         mode="date"
         display="spinner"
         themeVariant="dark"
-        onChange={(_, selected) => {
-          if (selected) setTemp(selected)
-        }}
+        onValueChange={(_, selected) => setTemp(selected)}
       />
     </Sheet>
   )
@@ -341,17 +331,14 @@ export function StageForm({ mode, goal, stage, onClose, onSaved }: StageFormProp
           value={picker === 'start' ? toDate(startDate || todayStr()) : picker === 'due' ? toDate(dueDate || todayStr()) : picker === 'startTime' ? toTime(startTime) : toTime(dueTime)}
           mode={picker === 'start' || picker === 'due' ? 'date' : 'time'}
           is24Hour
-          onChange={(_, selected) => {
-            if (!selected) {
-              setPicker(null)
-              return
-            }
+          onValueChange={(_, selected) => {
             if (picker === 'start') setStartDate(`${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}`)
             else if (picker === 'due') setDueDate(`${selected.getFullYear()}-${pad(selected.getMonth() + 1)}-${pad(selected.getDate())}`)
             else if (picker === 'startTime') setStartTime(`${pad(selected.getHours())}:${pad(selected.getMinutes())}`)
             else setDueTime(`${pad(selected.getHours())}:${pad(selected.getMinutes())}`)
             setPicker(null)
           }}
+          onDismiss={() => setPicker(null)}
         />
       ) : null}
     </>

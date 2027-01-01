@@ -746,32 +746,26 @@ function NativePicker({
 }) {
   const styles = createStyles()
   const [temp, setTemp] = useState(value)
+  const toIso = (selected: Date) => {
+    if (mode === 'date') {
+      const y = selected.getFullYear()
+      const m = String(selected.getMonth() + 1).padStart(2, '0')
+      const d = String(selected.getDate()).padStart(2, '0')
+      return `${y}-${m}-${d}`
+    }
+    return `${String(selected.getHours()).padStart(2, '0')}:${String(selected.getMinutes()).padStart(2, '0')}`
+  }
   if (process.env.EXPO_OS === 'android') {
     return (
       <DateTimePicker
         value={value}
         mode={mode}
         is24Hour
-        onChange={(_, selected) => {
-          if (!selected) {
-            onCancel()
-            return
-          }
-          if (mode === 'date') {
-            const y = selected.getFullYear()
-            const m = String(selected.getMonth() + 1).padStart(2, '0')
-            const d = String(selected.getDate()).padStart(2, '0')
-            onChange(`${y}-${m}-${d}`)
-          } else {
-            onChange(
-              `${String(selected.getHours()).padStart(2, '0')}:${String(selected.getMinutes()).padStart(2, '0')}`,
-            )
-          }
-        }}
+        onValueChange={(_, selected) => onChange(toIso(selected))}
+        onDismiss={onCancel}
       />
     )
   }
-  const pad = (n: number) => String(n).padStart(2, '0')
   return (
     <Sheet
       visible
@@ -783,14 +777,7 @@ function NativePicker({
           <Btn
             title="确定"
             onPress={() => {
-              if (mode === 'date') {
-                const y = temp.getFullYear()
-                const m = String(temp.getMonth() + 1).padStart(2, '0')
-                const d = String(temp.getDate()).padStart(2, '0')
-                onChange(`${y}-${m}-${d}`)
-              } else {
-                onChange(`${pad(temp.getHours())}:${pad(temp.getMinutes())}`)
-              }
+              onChange(toIso(temp))
             }}
           />
         </View>
@@ -802,9 +789,7 @@ function NativePicker({
         is24Hour
         display="spinner"
         themeVariant="dark"
-        onChange={(_, selected) => {
-          if (selected) setTemp(selected)
-        }}
+        onValueChange={(_, selected) => setTemp(selected)}
       />
     </Sheet>
   )

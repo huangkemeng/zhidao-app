@@ -341,9 +341,8 @@ export default function MePage() {
           })()}
           mode="time"
           is24Hour
-          onChange={(_, selected) => {
+          onValueChange={(_, selected) => {
             setShowTimePicker(false)
-            if (!selected) return
             void (async () => {
               const next = {
                 ...notifSettings,
@@ -354,6 +353,7 @@ export default function MePage() {
               toast('提醒时间已更新')
             })()
           }}
+          onDismiss={() => setShowTimePicker(false)}
         />
       ) : null}
     </>
