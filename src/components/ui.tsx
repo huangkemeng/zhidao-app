@@ -37,6 +37,7 @@ export function Btn({
   small?: boolean
   danger?: boolean
 }) {
+  const styles = createStyles()
   const bg = variant === 'primary' ? colors.accent : variant === 'danger' ? colors.danger : 'transparent'
   const fg = variant === 'primary' ? '#FFFFFF' : variant === 'danger' ? '#FFFFFF' : colors.textSecondary
   const borderColor = variant === 'ghost' ? colors.borderStrong : 'transparent'
@@ -77,6 +78,7 @@ export function Field({
   hint?: string
   children: ReactNode
 }) {
+  const styles = createStyles()
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.fieldLabel}>
@@ -91,6 +93,7 @@ export function Field({
 }
 
 export function Input(props: React.ComponentProps<typeof TextInput>) {
+  const styles = createStyles()
   const { style, ...rest } = props
   return (
     <TextInput
@@ -114,6 +117,7 @@ export function SwitchRow({
   onChange: (v: boolean) => void
   disabled?: boolean
 }) {
+  const styles = createStyles()
   return (
     <View style={styles.switchRow}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -143,6 +147,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void
   disabled?: boolean
 }) {
+  const styles = createStyles()
   return (
     <View style={[styles.segmented, disabled && { opacity: 0.5 }]}>
       {options.map((opt) => {
@@ -280,6 +285,7 @@ export function Sheet({
   footer?: ReactNode
   maxHeight?: DimensionValue
 }) {
+  const styles = createStyles()
   const [anim] = useState(() => new Animated.Value(0))
   useEffect(() => {
     Animated.timing(anim, { toValue: visible ? 1 : 0, duration: 180, useNativeDriver: true }).start()
@@ -373,7 +379,7 @@ export function EmptyState({
   children?: ReactNode
 }) {
   return (
-    <View style={[cardStyle, { padding: 24, alignItems: 'center', gap: 8, borderStyle: 'dashed' }]}>
+    <View style={[cardStyle(), { padding: 24, alignItems: 'center', gap: 8, borderStyle: 'dashed' }]}>
       <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{title}</Text>
       {description ? (
         <Text style={{ color: colors.textMuted, fontSize: 13, lineHeight: 19, textAlign: 'center' }}>
@@ -386,6 +392,7 @@ export function EmptyState({
 }
 
 export function Spinner({ label = '加载中…' }: { label?: string }) {
+  const styles = createStyles()
   return (
     <View style={{ paddingVertical: 48, alignItems: 'center', gap: 10 }}>
       <ActivityIndicator color={colors.accent} />
@@ -396,7 +403,7 @@ export function Spinner({ label = '加载中…' }: { label?: string }) {
 
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <View style={[cardStyle, { padding: 16, gap: 10, borderColor: colors.danger }]}>
+    <View style={[cardStyle(), { padding: 16, gap: 10, borderColor: colors.danger }]}>
       <Text style={{ color: colors.text, fontSize: 13.5 }}>{message}</Text>
       {onRetry ? (
         <Btn title="重新加载" variant="ghost" small onPress={onRetry} block={false} />
@@ -405,7 +412,7 @@ export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: ()
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   btn: {
     flexDirection: 'row',
     alignItems: 'center',

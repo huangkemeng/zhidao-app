@@ -19,6 +19,7 @@ import {
 } from '@/lib/format'
 import { colors, radius } from '@/lib/theme'
 import type { TaskItem } from '@/lib/types'
+import { useApp } from '@/state/app-context'
 import { RepeatIcon } from './icons'
 import { Avatar, Chip, OverdueTag, StatusDot } from './ui'
 
@@ -28,6 +29,8 @@ interface TaskRowProps {
   onEdit: (task: TaskItem) => void
   onOpenGoal?: (goalId: string) => void
   hidePath?: boolean
+  /** 显示「目标：xxx」「阶段：xxx」分组标签（四象限/看板使用） */
+  showPathLabels?: boolean
   toggleDisabled?: boolean
   toggleDisabledReason?: string
 }
@@ -38,9 +41,12 @@ export function TaskRow({
   onEdit,
   onOpenGoal,
   hidePath = false,
+  showPathLabels = false,
   toggleDisabled = false,
   toggleDisabledReason,
 }: TaskRowProps) {
+  const styles = createStyles()
+  const { user } = useApp()
   const [busy, setBusy] = useState(false)
 
   const loopEnded = task.isRecurring && task.status === 'ended'
@@ -149,23 +155,43 @@ export function TaskRow({
           <StatusDot status={taskStatus} label={DISPLAY_STATUS_LABEL[taskStatus]} />
           {!hidePath ? (
             task.goalId ? (
-              <Text
-                style={styles.path}
-                onPress={onOpenGoal ? () => onOpenGoal(task.goalId) : undefined}
-                numberOfLines={1}
-              >
-                {task.goalTitle}
-                {task.stageTitle ? ` / ${task.stageTitle}` : ''}
-              </Text>
+              showPathLabels ? (
+                <>
+                  <Text
+                    style={styles.path}
+                    onPress={onOpenGoal ? () => onOpenGoal(task.goalId) : undefined}
+                    numberOfLines={1}
+                  >
+                    目标：{task.goalTitle}
+                  </Text>
+                  {task.stageTitle ? (
+                    <Text style={[styles.path, { color: colors.textMuted }]} numberOfLines={1}>
+                      阶段：{task.stageTitle}
+                    </Text>
+                  ) : null}
+                </>
+              ) : (
+                <Text
+                  style={styles.path}
+                  onPress={onOpenGoal ? () => onOpenGoal(task.goalId) : undefined}
+                  numberOfLines={1}
+                >
+                  {task.goalTitle}
+                  {task.stageTitle ? ` / ${task.stageTitle}` : ''}
+                </Text>
+              )
             ) : (
               <Text style={[styles.path, { color: colors.textFaint }]}>独立事项</Text>
             )
           ) : null}
           <Text style={[styles.due, { color: dateColor }]} numberOfLines={1}>
-            {overdue ? '⏰ ' : ''}
-            {showRange
-              ? `${formatMDTime(task.startDate)} – ${formatMDTime(displayDate)} · ${dateText}`
-              : dateText}
+            {overdue
+              ? showRange
+                ? `${formatMDTime(task.startDate)} – ${formatMDTime(displayDate)} · ${dateText}`
+                : `${formatMDTime(displayDate)} · ${dateText}`
+              : showRange
+                ? `${formatMDTime(task.startDate)} – ${dateText}`
+                : dateText}
           </Text>
           <OverdueTag state={overdueState} label={overdueStateLabel(overdueState)} />
         </View>
@@ -174,6 +200,7 @@ export function TaskRow({
             <Avatar name={task.assigneeName || '未'} size={16} />
             <Text style={styles.assignee} numberOfLines={1}>
               {task.assigneeName || '未指派'}
+              {user && task.assigneeId === user.id ? '（我）' : ''}
             </Text>
           </View>
           {done && task.completedByName && task.completedBy !== task.assigneeId ? (
@@ -197,7 +224,7 @@ function taskDisplayQuadrant(task: TaskItem): string {
   return task.quadrant || (task.important && task.urgent ? 'q1' : task.important ? 'q2' : task.urgent ? 'q3' : 'q4')
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: 10,

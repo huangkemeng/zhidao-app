@@ -51,6 +51,7 @@ interface TaskFormProps {
   defaultGoalId?: string
   defaultStageId?: string
   defaultDate?: string
+  defaultAssigneeId?: string
   defaultImportant?: boolean
   defaultUrgent?: boolean
   onClose: () => void
@@ -66,12 +67,14 @@ export function TaskForm({
   defaultGoalId,
   defaultStageId,
   defaultDate,
+  defaultAssigneeId,
   defaultImportant,
   defaultUrgent,
   onClose,
   onChanged,
 }: TaskFormProps) {
-  const { user, toast, notifyError } = useApp()
+  const styles = createStyles()
+  const { user, toast } = useApp()
   const initialGoalId = task ? task.goalId : defaultGoalId || goals[0]?.id || ''
   const initialGoal = goals.find((g) => g.id === initialGoalId)
   const initialDue = datePart(task?.dueDate || defaultDate || todayStr())
@@ -82,7 +85,8 @@ export function TaskForm({
   const [goalId, setGoalId] = useState(initialGoalId)
   const [stageId, setStageId] = useState(task ? task.stageId : defaultStageId || '')
   const [assigneeId, setAssigneeId] = useState(
-    task?.assigneeId || pickAssignee(initialGoal, user?.id || '', user),
+    task?.assigneeId ||
+      pickAssignee(initialGoal, defaultAssigneeId || user?.id || '', user),
   )
   const [startDate, setStartDate] = useState(datePart(task?.startDate ?? ''))
   const [startTime, setStartTime] = useState(timePart(task?.startDate ?? ''))
@@ -252,6 +256,7 @@ export function TaskForm({
   const doEndLoop = async () => {
     if (!task) return
     setBusy(true)
+    setFormError('')
     try {
       await api.endLoop(task.id)
       toast('循环已结束')
@@ -260,7 +265,7 @@ export function TaskForm({
       onClose()
     } catch (err) {
       setConfirmAction(null)
-      notifyError(err)
+      setFormError(err instanceof ApiError ? err.message : '操作失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -269,6 +274,7 @@ export function TaskForm({
   const doDelete = async () => {
     if (!task) return
     setBusy(true)
+    setFormError('')
     try {
       await api.deleteTask(task.id)
       toast('事项已删除')
@@ -277,7 +283,7 @@ export function TaskForm({
       onClose()
     } catch (err) {
       setConfirmAction(null)
-      notifyError(err)
+      setFormError(err instanceof ApiError ? err.message : '删除失败，请重试')
     } finally {
       setBusy(false)
     }
@@ -394,9 +400,15 @@ export function TaskForm({
           </Field>
         ) : (
           <Text style={styles.fieldHint}>
-            独立事项适合马上能做完的临时杂事，不归属任何目标或阶段。
+            独立事项适合马上能做完的临时杂事，不归属任何目标或阶段。与目标相关的事项，建议关联到目标或阶段，完成它才能推动目标前进。
           </Text>
         )}
+
+        {selectedGoal?.status === 'completed' ? (
+          <Text style={styles.fieldHint}>
+            「{selectedGoal.title}」当前已达成；新增或移入事项后会自动回到进行中。
+          </Text>
+        ) : null}
 
         <Field label="负责人" required error={errors.assignee}>
           <Pressable style={styles.selectBox} onPress={() => setPickerAssignee(true)}>
@@ -515,7 +527,7 @@ export function TaskForm({
                     onChangeText={setMonthDay}
                     style={{ width: 64, paddingVertical: 7, textAlign: 'center' }}
                   />
-                  <Text style={{ color: colors.textFaint, fontSize: 12 }}>日</Text>
+                  <Text style={{ color: colors.textFaint, fontSize: 12 }}>日（当月没有该日时取当月最后一天）</Text>
                 </View>
               ) : null}
               <SwitchRow
@@ -690,6 +702,7 @@ export function OptionSheet({
   onSelect: (v: string) => void
   onClose: () => void
 }) {
+  const styles = createStyles()
   if (!visible) return null
   return (
     <Sheet visible title={title} onClose={onClose} maxHeight="70%">
@@ -731,6 +744,7 @@ function NativePicker({
   onChange: (value: string) => void
   onCancel: () => void
 }) {
+  const styles = createStyles()
   const [temp, setTemp] = useState(value)
   if (process.env.EXPO_OS === 'android') {
     return (
@@ -796,7 +810,7 @@ function NativePicker({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   footRow: { flexDirection: 'row', alignItems: 'center' },
   footLeft: { flexDirection: 'row', gap: 8, flex: 1 },
   footRight: { flexDirection: 'row', gap: 10, alignItems: 'center' },

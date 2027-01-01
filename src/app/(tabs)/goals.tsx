@@ -3,17 +3,20 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, Stack } from 'expo-router'
 import { api } from '@/lib/api'
 import { formatMD } from '@/lib/date'
-import { QUADRANTS, quadrantOfTask, sortGoals, sortTasks } from '@/lib/format'
-import { colors, radius } from '@/lib/theme'
+import { QUADRANT_MAP, quadrantOf, sortGoals } from '@/lib/format'
+import { colors } from '@/lib/theme'
 import type { Goal, TaskItem } from '@/lib/types'
 import { useApp } from '@/state/app-context'
-import { GoalForm } from '@/components/goal-forms'
+import { GoalForm, StageForm } from '@/components/goal-forms'
 import { TaskForm } from '@/components/task-form'
-import { TaskRow } from '@/components/task-row'
 import { GoalCard } from '@/components/goal-card'
+import { BoardView, QuadrantView } from '@/components/goal-views'
 import { Btn, EmptyState, ErrorBlock, Segmented, Spinner } from '@/components/ui'
+import { DiamondIcon, FlagIcon } from '@/components/icons'
 
-type GoalsView = 'list' | 'quadrant'
+type GoalsView = 'list' | 'board' | 'quadrant'
+type GoalModalState = { mode: 'create' } | { mode: 'edit'; goal: Goal }
+type StageModalState = { goal: Goal } | null
 type TaskModalState =
   | { mode: 'create'; goal?: Goal; quadrant?: string }
   | { mode: 'edit'; task: TaskItem }
@@ -29,9 +32,11 @@ function quadrantFlags(quadrant?: string): { important?: boolean; urgent?: boole
 }
 
 export default function GoalsPage() {
+  const styles = createStyles()
   const { goals, goalsLoading, goalsError, refreshGoals, refreshAll, toast, notifyError } = useApp()
   const [view, setView] = useState<GoalsView>('list')
-  const [goalModal, setGoalModal] = useState<{ mode: 'create' } | null>(null)
+  const [goalModal, setGoalModal] = useState<GoalModalState | null>(null)
+  const [stageModal, setStageModal] = useState<StageModalState>(null)
   const [taskModal, setTaskModal] = useState<TaskModalState>(null)
 
   const toggleTask = async (task: TaskItem) => {
@@ -55,6 +60,29 @@ export default function GoalsPage() {
     }
   }
 
+  // 四象限移动：只改重要/紧急，其余字段原样回传，避免影响排期与关联
+  const moveTask = async (task: TaskItem, important: boolean, urgent: boolean) => {
+    try {
+      await api.updateTask(task.id, {
+        goalId: task.goalId,
+        stageId: task.stageId,
+        title: task.title,
+        description: task.description,
+        assigneeId: task.assigneeId,
+        startDate: task.startDate,
+        dueDate: task.dueDate,
+        isRecurring: task.isRecurring,
+        important,
+        urgent,
+        recurrence: task.isRecurring ? task.recurrence : null,
+      })
+      toast(`已移到「${QUADRANT_MAP[quadrantOf(important, urgent)].label}」`)
+      await refreshAll()
+    } catch (err) {
+      notifyError(err)
+    }
+  }
+
   const openGoal = (goalId: string) => router.push(`/goal/${goalId}`)
 
   return (
@@ -70,10 +98,32 @@ export default function GoalsPage() {
           <Btn title="＋ 新建目标" onPress={() => setGoalModal({ mode: 'create' })} small />
         </View>
 
+        <View style={styles.hierarchyStrip}>
+          <View style={styles.hierarchyFlow}>
+            <View style={[styles.levelBadge, { backgroundColor: 'rgba(108, 121, 232, 0.18)' }]}>
+              <FlagIcon size={11} color="#9BA6F1" />
+              <Text style={{ color: '#9BA6F1', fontSize: 10.5, fontWeight: '600' }}>目标</Text>
+            </View>
+            <Text style={styles.hierarchyArrow}>→</Text>
+            <View style={[styles.levelBadge, { backgroundColor: 'rgba(63, 184, 174, 0.16)' }]}>
+              <DiamondIcon size={11} color="#7ED4CC" />
+              <Text style={{ color: '#7ED4CC', fontSize: 10.5, fontWeight: '600' }}>阶段</Text>
+            </View>
+            <Text style={styles.hierarchyArrow}>→</Text>
+            <View style={[styles.levelBadge, { backgroundColor: 'rgba(217, 178, 106, 0.16)' }]}>
+              <Text style={{ color: '#D9B26A', fontSize: 10.5, fontWeight: '600' }}>事项</Text>
+            </View>
+          </View>
+          <Text style={styles.hierarchyText}>
+            先写目标（想达成的结果，如「能熟练使用英语交流」），再拆阶段（如「考四级」），最后列出事项（如「学习从句」）。相关事项请挂在目标或阶段下，用完成事项来推进目标；临时杂事可建为独立事项。
+          </Text>
+        </View>
+
         <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
           <Segmented
             options={[
               { value: 'list', label: '列表' },
+              { value: 'board', label: '看板' },
               { value: 'quadrant', label: '四象限' },
             ]}
             value={view}
@@ -105,26 +155,48 @@ export default function GoalsPage() {
               <GoalCard key={g.id} goal={g} onOpen={() => openGoal(g.id)} />
             ))}
           </ScrollView>
+        ) : view === 'board' ? (
+          <BoardView
+            goals={goals}
+            onOpenGoal={openGoal}
+            onCreateStage={(goal) => setStageModal({ goal })}
+            onCreateTask={(goal) => setTaskModal({ mode: 'create', goal })}
+            onEditTask={(task) => setTaskModal({ mode: 'edit', task })}
+            onToggleTask={toggleTask}
+          />
         ) : (
           <QuadrantView
             goals={goals}
             onCreateTask={(quadrant) => setTaskModal({ mode: 'create', quadrant })}
             onEditTask={(task) => setTaskModal({ mode: 'edit', task })}
             onToggleTask={toggleTask}
+            onMoveTask={moveTask}
           />
         )}
       </View>
 
       {goalModal ? (
         <GoalForm
-          mode="create"
+          mode={goalModal.mode}
+          goal={goalModal.mode === 'edit' ? goalModal.goal : undefined}
           onClose={() => setGoalModal(null)}
           onSaved={(g) => {
+            const wasCreate = goalModal.mode === 'create'
             void refreshAll()
-            router.push(`/goal/${g.id}`)
+            if (wasCreate) router.push(`/goal/${g.id}`)
           }}
         />
       ) : null}
+
+      {stageModal ? (
+        <StageForm
+          mode="create"
+          goal={stageModal.goal}
+          onClose={() => setStageModal(null)}
+          onSaved={() => void refreshAll()}
+        />
+      ) : null}
+
       {taskModal ? (
         <TaskForm
           mode={taskModal.mode}
@@ -145,57 +217,7 @@ export default function GoalsPage() {
   )
 }
 
-function QuadrantView({
-  goals,
-  onCreateTask,
-  onEditTask,
-  onToggleTask,
-}: {
-  goals: Goal[]
-  onCreateTask: (quadrant: string) => void
-  onEditTask: (task: TaskItem) => void
-  onToggleTask: (task: TaskItem) => void | Promise<void>
-}) {
-  const allTasks = goals.flatMap((g) => g.tasks || [])
-  return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 12, paddingBottom: 40 }}
-    >
-      <Text style={styles.quadrantHint}>
-        轻触事项进行编辑；从目标里的事项进入编辑后可调整重要/紧急。
-      </Text>
-      {QUADRANTS.map((q) => {
-        const items = sortTasks(
-          allTasks.filter((t) => quadrantOfTask(t) === q.key && (t.status === 'pending' || t.status === 'doing')),
-        )
-        return (
-          <View key={q.key} style={[styles.quadrantCard]}>
-            <View style={styles.quadrantHead}>
-              <Text style={{ color: colors.text, fontSize: 13.5, fontWeight: '700' }}>
-                {q.index} {q.label}
-              </Text>
-              <Text style={{ color: colors.textFaint, fontSize: 11 }}>{q.hint}</Text>
-              <View style={{ flex: 1 }} />
-              <Btn title="＋" small onPress={() => onCreateTask(q.key)} />
-            </View>
-            {items.length > 0 ? (
-              <View style={{ gap: 8 }}>
-                {items.map((t) => (
-                  <TaskRow key={t.key || `${t.id}-${t.occurDate}`} task={t} onToggle={onToggleTask} onEdit={onEditTask} hidePath />
-                ))}
-              </View>
-            ) : (
-              <Text style={{ color: colors.textFaint, fontSize: 12 }}>这一象限暂时没有待办事项。</Text>
-            )}
-          </View>
-        )
-      })}
-    </ScrollView>
-  )
-}
-
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -207,34 +229,25 @@ const styles = StyleSheet.create({
   eyebrow: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
   title: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
   subtitle: { color: colors.textMuted, fontSize: 12.5, marginTop: 3 },
-  card: {
+  hierarchyStrip: {
+    marginHorizontal: 16,
+    marginBottom: 10,
     backgroundColor: colors.panel,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 14,
+    borderRadius: 10,
+    padding: 12,
     gap: 8,
   },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { color: colors.text, fontSize: 15.5, fontWeight: '700', lineHeight: 21 },
-  cardDesc: { color: colors.textMuted, fontSize: 12.5, lineHeight: 17 },
-  cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  metaChip: {
-    color: colors.textMuted,
-    fontSize: 11,
-    backgroundColor: colors.bgInput,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+  hierarchyFlow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  levelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
     borderRadius: 4,
-    overflow: 'hidden',
   },
-  quadrantCard: {
-    backgroundColor: colors.panel,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: 12,
-  },
-  quadrantHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  quadrantHint: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
+  hierarchyArrow: { color: colors.textFaint, fontSize: 11 },
+  hierarchyText: { color: colors.textMuted, fontSize: 11.5, lineHeight: 17 },
 })

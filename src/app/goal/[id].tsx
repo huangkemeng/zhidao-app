@@ -33,9 +33,10 @@ import {
 import { ChevronLeftIcon, TeamIcon } from '@/components/icons'
 
 export default function GoalDetailPage() {
+  const styles = createStyles()
   const { id } = useLocalSearchParams<{ id: string }>()
   const goalId = id || ''
-  const { user, goals, dataVersion, refreshAll, toast, notifyError } = useApp()
+  const { user, goals, dataVersion, refreshAll, toast, notifyError, allowTextSelection } = useApp()
   const [goal, setGoal] = useState<Goal | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -181,6 +182,10 @@ export default function GoalDetailPage() {
   const doneCount = goal.tasks.filter((t) => t.status === 'done').length
   const endedCount = goal.tasks.filter((t) => t.status === 'ended').length
   const goalOverdue = goalOverdueState(goal)
+  const stageDoneCount = goal.stages.filter((s) => s.status === 'completed').length
+  const directDoneCount = directTasks.filter(
+    (t) => t.status === 'done' || t.status === 'ended',
+  ).length
   const confirmStageTaskCount =
     confirm?.kind === 'deleteStage'
       ? goal.tasks.filter((t) => t.stageId === confirm.stage.id).length
@@ -206,12 +211,12 @@ export default function GoalDetailPage() {
               </View>
             ) : null}
           </View>
-          <Text style={styles.goalTitle} selectable>
+          <Text style={styles.goalTitle} selectable={allowTextSelection}>
             {goal.title}
           </Text>
           <Text
             style={goal.description ? styles.goalDesc : [styles.goalDesc, { color: colors.textFaint }]}
-            selectable
+            selectable={allowTextSelection}
           >
             {goal.description || '还没有描述，点击「编辑目标」补充它的意义。'}
           </Text>
@@ -228,16 +233,20 @@ export default function GoalDetailPage() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ color: colors.textMuted, fontSize: 12 }}>完成进度</Text>
               <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-                {goal.progress.done} / {goal.progress.total} · {pct}%
+                {goal.progress.done} / {goal.progress.total} 个阶段与事项 · {pct}%
               </Text>
             </View>
             <ProgressBar done={goal.progress.done} total={goal.progress.total} height={6} />
+            <Text style={{ color: colors.textFaint, fontSize: 11, lineHeight: 16 }}>
+              已完成 {stageDoneCount}/{goal.stages.length} 个阶段、{directDoneCount}/
+              {directTasks.length} 个直接事项；阶段内事项全部完成时阶段自动完成，全部阶段与直接事项完成时目标自动达成。
+            </Text>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <Btn title="＋ 事项" onPress={() => setTaskModal({ mode: 'create', stageId: '' })} small />
-          <Btn title="＋ 阶段" variant="ghost" onPress={() => setStageModal({ mode: 'create' })} small />
+          <Btn title="＋ 新建事项" onPress={() => setTaskModal({ mode: 'create', stageId: '' })} small />
+          <Btn title="＋ 新建阶段" variant="ghost" onPress={() => setStageModal({ mode: 'create' })} small />
           <Btn title="编辑目标" variant="ghost" onPress={() => setGoalEditOpen(true)} small />
           {isCreator ? (
             <Btn title="删除目标" variant="ghost" danger small onPress={() => setConfirm({ kind: 'deleteGoal' })} />
@@ -265,7 +274,7 @@ export default function GoalDetailPage() {
           {orderedStages.length === 0 ? (
             <EmptyState
               title="还没有阶段"
-              description="阶段是通往目标的必经之路。比如目标「能熟练使用英语交流」下可以有「考四级」「考六级」。"
+              description="阶段是通往目标的必经之路。比如目标「能熟练使用英语交流」下可以有「考四级」「考六级」；事项也可以直接关联目标。"
             >
               <Btn title="＋ 新建阶段" onPress={() => setStageModal({ mode: 'create' })} small />
             </EmptyState>
@@ -286,7 +295,7 @@ export default function GoalDetailPage() {
                 >
                   <View style={{ gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '700', flexShrink: 1 }} selectable>
+                      <Text style={{ color: colors.text, fontSize: 14.5, fontWeight: '700', flexShrink: 1 }} selectable={allowTextSelection}>
                         {stage.title}
                       </Text>
                       <StatusDot status={stageStatus} label={DISPLAY_STATUS_LABEL[stageStatus]} />
@@ -296,18 +305,28 @@ export default function GoalDetailPage() {
                       />
                     </View>
                     {stage.description ? (
-                      <Text style={styles.stageDesc} selectable>
+                      <Text style={styles.stageDesc} selectable={allowTextSelection}>
                         {stage.description}
                       </Text>
                     ) : null}
                     <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                      <Text style={styles.metaChip}>
+                      <Text
+                        style={[
+                          styles.metaChip,
+                          stageOverdue === 'severe' && { color: colors.danger },
+                          stageOverdue === 'overdue' && { color: colors.warn },
+                        ]}
+                      >
                         {stage.startDate || stage.dueDate
-                          ? `${stageOverdue === 'severe' ? '已严重逾期 · ' : ''}${
-                              stage.startDate ? `开始 ${formatYMDTime(stage.startDate)}` : ''
-                            }${stage.startDate && stage.dueDate ? ' · ' : ''}${
-                              stage.dueDate ? `结束：${formatYMDTime(stage.dueDate)}` : ''
-                            }`
+                          ? `${
+                              stageOverdue === 'severe'
+                                ? '已严重逾期 · '
+                                : stageOverdue === 'overdue'
+                                  ? '已逾期 · '
+                                  : ''
+                            }${stage.startDate ? `开始：${formatYMDTime(stage.startDate)}` : ''}${
+                              stage.startDate && stage.dueDate ? ' · ' : ''
+                            }${stage.dueDate ? `结束：${formatYMDTime(stage.dueDate)}` : ''}`
                           : '不设时间'}
                       </Text>
                       <Text style={styles.metaChip}>
@@ -496,6 +515,7 @@ export default function GoalDetailPage() {
 }
 
 function DetailHeader({ title }: { title?: string }) {
+  const styles = createStyles()
   return (
     <>
       <Stack.Screen
@@ -518,7 +538,7 @@ function DetailHeader({ title }: { title?: string }) {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   topBar: {
     flexDirection: 'row',

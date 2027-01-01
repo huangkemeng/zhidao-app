@@ -8,13 +8,13 @@ import {
 } from '@/lib/format'
 import { colors, radius } from '@/lib/theme'
 import type { Goal } from '@/lib/types'
+import { GoalMembersStack } from './goal-views'
 import { OverdueTag, ProgressBar, StatusDot } from './ui'
 
 export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
+  const styles = createStyles()
   const status = goalDisplayStatus(goal)
   const overdueState = goalOverdueState(goal)
-  const members = goal.members || []
-  const showMembers = goal.shared && members.length > 1
   return (
     <Pressable onPress={onOpen} style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}>
       <View style={styles.cardTop}>
@@ -24,9 +24,7 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
           label={overdueState ? OVERDUE_STATE_LABEL[overdueState] : ''}
         />
         <View style={{ flex: 1 }} />
-        {showMembers ? (
-          <Text style={{ color: colors.textFaint, fontSize: 11 }}>{members.length} 人共享</Text>
-        ) : null}
+        <GoalMembersStack goal={goal} />
       </View>
       <Text style={styles.cardTitle} numberOfLines={2}>
         {goal.title}
@@ -42,18 +40,18 @@ export function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
           numberOfLines={1}
         >
           {goal.dueDate
-            ? `${overdueState === 'severe' ? '已严重逾期 · ' : ''}达成 ${formatMD(goal.dueDate)}`
+            ? `${overdueState === 'severe' ? '已严重逾期 · ' : ''}达成时间 ${formatMD(goal.dueDate)}`
             : '不设达成时间'}
         </Text>
-        <Text style={styles.metaChip}>{goal.stages.length} 阶段</Text>
-        <Text style={styles.metaChip}>{goal.taskCount} 事项</Text>
+        <Text style={styles.metaChip}>{goal.stages.length} 个阶段</Text>
+        <Text style={styles.metaChip}>{goal.taskCount} 个事项</Text>
       </View>
       <ProgressBar done={goal.progress.done} total={goal.progress.total} />
     </Pressable>
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   card: {
     backgroundColor: colors.panel,
     borderWidth: 1,

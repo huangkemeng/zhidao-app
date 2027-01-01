@@ -10,12 +10,18 @@ import {
 import type { ReactNode } from 'react'
 import { useRouter } from 'expo-router'
 import { api, ApiError, onUnauthorized, setApiToken } from '@/lib/api'
+import { applyThemeMode, type ThemeMode } from '@/lib/theme'
 import {
   DEFAULT_NOTIF_SETTINGS,
+  loadAllowTextSelection,
+  loadCredentials,
   loadNotifSettings,
   loadServerUrl,
+  loadThemeMode,
   loadToken,
+  saveAllowTextSelection,
   saveNotifSettings,
+  saveThemeMode,
   saveToken,
   type NotifSettings,
 } from '@/lib/storage'
@@ -38,6 +44,11 @@ interface AppContextValue {
   dataVersion: number
   notifSettings: NotifSettings
   updateNotifSettings: (next: NotifSettings) => Promise<void>
+  themeMode: ThemeMode
+  setTheme: (mode: ThemeMode) => Promise<void>
+  allowTextSelection: boolean
+  setAllowTextSelection: (allow: boolean) => Promise<void>
+  loadSavedCredentials: () => Promise<{ email: string; password: string } | null>
   login: (email: string, password: string) => Promise<void>
   register: (nickname: string, email: string, password: string) => Promise<void>
   logout: () => Promise<void>
@@ -70,6 +81,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [dataVersion, setDataVersion] = useState(0)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [notifSettings, setNotifSettings] = useState<NotifSettings>(DEFAULT_NOTIF_SETTINGS)
+  const [themeMode, setThemeModeState] = useState<ThemeMode>('light')
+  const [allowTextSelection, setAllowTextSelectionState] = useState(false)
   const bootedRef = useRef(false)
   const userRef = useRef<User | null>(null)
   useEffect(() => {
@@ -154,6 +167,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await saveNotifSettings(next)
   }, [])
 
+  const setTheme = useCallback(async (mode: ThemeMode) => {
+    setThemeModeState(mode)
+    applyThemeMode(mode)
+    await saveThemeMode(mode)
+  }, [])
+
+  const setAllowTextSelection = useCallback(async (allow: boolean) => {
+    setAllowTextSelectionState(allow)
+    await saveAllowTextSelection(allow)
+  }, [])
+
+  const loadSavedCredentials = useCallback(() => loadCredentials(), [])
+
   // 启动时：恢复服务器地址与令牌，校验会话
   useEffect(() => {
     if (bootedRef.current) return
@@ -161,6 +187,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ;(async () => {
       await loadServerUrl()
       setNotifSettings(await loadNotifSettings())
+      const savedTheme = await loadThemeMode()
+      setThemeModeState(savedTheme)
+      applyThemeMode(savedTheme)
+      setAllowTextSelectionState(await loadAllowTextSelection())
       const saved = await loadToken()
       if (!saved) {
         setBooting(false)
@@ -209,6 +239,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dataVersion,
       notifSettings,
       updateNotifSettings,
+      themeMode,
+      setTheme,
+      allowTextSelection,
+      setAllowTextSelection,
+      loadSavedCredentials,
       login,
       register,
       logout,
@@ -229,6 +264,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       dataVersion,
       notifSettings,
       updateNotifSettings,
+      themeMode,
+      setTheme,
+      allowTextSelection,
+      setAllowTextSelection,
+      loadSavedCredentials,
       login,
       register,
       logout,

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Link, Redirect, router, Stack } from 'expo-router'
+import * as Application from 'expo-application'
 import { ApiError } from '@/lib/api'
 import { processEnv } from '@/lib/env'
 import { colors, radius } from '@/lib/theme'
@@ -54,7 +55,7 @@ export default function RegisterPage() {
       <Stack.Screen options={{ headerShown: false }} />
       <KeyboardAvoidingView behavior={processEnv.os === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView
-          style={{ flex: 1, backgroundColor: '#0B0B0E' }}
+          style={{ flex: 1, backgroundColor: colors.bg }}
           contentContainerStyle={styles.container}
           keyboardShouldPersistTaps="handled"
         >
@@ -133,6 +134,10 @@ export default function RegisterPage() {
               </Link>
             </Text>
           </View>
+
+          <Text style={styles.version}>
+            {Application.nativeApplicationVersion ? `v${Application.nativeApplicationVersion}` : ''}
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </>
@@ -160,4 +165,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   switchLine: { color: colors.textMuted, fontSize: 13, textAlign: 'center' },
+  version: {
+    color: colors.textFaint,
+    fontSize: 10,
+    textAlign: 'right',
+    opacity: 0.6,
+    marginTop: 4,
+  },
 })

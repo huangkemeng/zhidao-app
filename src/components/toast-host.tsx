@@ -3,6 +3,7 @@ import { colors, radius } from '@/lib/theme'
 import { useApp } from '@/state/app-context'
 
 export function ToastHost() {
+  const styles = createStyles()
   const { toasts } = useApp()
   if (toasts.length === 0) return null
   return (
@@ -19,7 +20,7 @@ export function ToastHost() {
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   stack: {
     position: 'absolute',
     top: 60,

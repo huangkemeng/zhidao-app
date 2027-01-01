@@ -10,10 +10,12 @@ import type { TaskItem, TodayResp } from '@/lib/types'
 import { useApp } from '@/state/app-context'
 import { TaskRow } from '@/components/task-row'
 import { TaskForm } from '@/components/task-form'
+import { GuideCard } from '@/components/guide-card'
 import { Btn, EmptyState, ErrorBlock, Segmented, Spinner } from '@/components/ui'
-import { ChevronDownIcon, ChevronRightIcon } from '@/components/icons'
+import { ChevronDownIcon, ChevronRightIcon, ClockIcon } from '@/components/icons'
 
 export default function TodayPage() {
+  const styles = createStyles()
   const { goals, dataVersion, refreshAll, toast, notifyError, notifSettings } = useApp()
   const [scope, setScope] = useState<'mine' | 'all'>('mine')
   const [data, setData] = useState<TodayResp | null>(null)
@@ -88,8 +90,10 @@ export default function TodayPage() {
             <Text style={styles.title}>今日</Text>
             <Text style={styles.subtitle}>先做最重要的那件，其他的交给日历和团队。</Text>
           </View>
-          <Btn title="＋ 新建" onPress={() => setCreateOpen(true)} small />
+          <Btn title="＋ 新建事项" onPress={() => setCreateOpen(true)} small />
         </View>
+
+        <GuideCard />
 
         <View style={styles.scopeRow}>
           <Segmented
@@ -114,7 +118,7 @@ export default function TodayPage() {
             <Text style={styles.statHint}>个事项排在今天</Text>
           </View>
           <View style={[styles.statCard, { borderColor: `${colors.ok}44` }]}>
-            <Text style={styles.statLabel}>已完成</Text>
+            <Text style={styles.statLabel}>今日已完成</Text>
             <Text style={[styles.statNum, { color: colors.ok }]}>{completed.length}</Text>
             <Text style={styles.statHint}>件已经打勾</Text>
           </View>
@@ -132,6 +136,7 @@ export default function TodayPage() {
             {overdue.length > 0 ? (
               <Section
                 markColor={colors.danger}
+                markIcon={<ClockIcon size={13} color={colors.danger} />}
                 title="逾期"
                 count={overdue.length}
                 note="已过结束时间，尽快处理或调整时间"
@@ -152,7 +157,7 @@ export default function TodayPage() {
               markColor={colors.accent}
               title="今天要做"
               count={todayItems.length}
-              note={overdue.length + todayItems.length > 0 ? '按开始、结束时间与优先级排序' : undefined}
+              note={overdue.length + todayItems.length > 0 ? '按开始、结束时间与优先级排序，循环事项完成后会自动推进' : undefined}
             >
               {todayItems.length > 0 ? (
                 todayItems.map((t) => (
@@ -170,7 +175,7 @@ export default function TodayPage() {
                   description={
                     overdue.length > 0
                       ? '先处理上面的逾期事项，或者从目标里再拆一个今天能完成的事项。'
-                      : '从目标出发，拆出一个今天就能完成的事项；循环的事项每天会自动出现。'
+                      : '从目标出发，拆出一个今天就能完成的事项；完成它，目标才会向前一步。循环的事项每天会自动出现。'
                   }
                 >
                   <Btn title="＋ 新建事项" onPress={() => setCreateOpen(true)} small />
@@ -235,6 +240,7 @@ function Section({
   count,
   note,
   markColor,
+  markIcon,
   collapsible,
   open,
   onToggle,
@@ -244,11 +250,13 @@ function Section({
   title: string
   count: number
   note?: string
+  markIcon?: React.ReactNode
   collapsible?: boolean
   open?: boolean
   onToggle?: () => void
   children: React.ReactNode
 }) {
+  const styles = createStyles()
   return (
     <View style={{ gap: 10 }}>
       <Pressable
@@ -257,7 +265,9 @@ function Section({
         disabled={!collapsible}
       >
         <View style={[styles.mark, { backgroundColor: `${markColor}2E` }]}>
-          {collapsible ? (
+          {markIcon ? (
+            markIcon
+          ) : collapsible ? (
             open ? (
               <ChevronDownIcon size={13} color={markColor} />
             ) : (
@@ -282,7 +292,7 @@ function Section({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',

@@ -2,18 +2,32 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { Stack } from 'expo-router'
+import * as Application from 'expo-application'
 import { api, ApiError } from '@/lib/api'
 import { formatYMD, localDateOfISO } from '@/lib/date'
 import { syncDailySummary, ensureNotificationPermission, syncTaskReminders } from '@/lib/notifications'
 import { getApiBaseUrl, DEFAULT_API_BASE_URL } from '@/lib/config'
 import { colors, radius } from '@/lib/theme'
+import type { ThemeMode } from '@/lib/theme'
 import { useApp } from '@/state/app-context'
-import { Avatar, Btn, ConfirmDialog, Field, Input, Sheet, SwitchRow } from '@/components/ui'
+import { Avatar, Btn, ConfirmDialog, Field, Input, Segmented, Sheet, SwitchRow } from '@/components/ui'
 import { ServerIcon } from '@/components/icons'
 
 export default function MePage() {
-  const { user, goals, setUser, refreshAll, logout, toast, notifSettings, updateNotifSettings } =
-    useApp()
+  const {
+    user,
+    goals,
+    setUser,
+    refreshAll,
+    logout,
+    toast,
+    notifSettings,
+    updateNotifSettings,
+    themeMode,
+    setTheme,
+    allowTextSelection,
+    setAllowTextSelection,
+  } = useApp()
   const [nickname, setNickname] = useState(user?.nickname || '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -141,7 +155,7 @@ export default function MePage() {
                 <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
                   {user.nickname}
                 </Text>
-                <Text style={{ color: colors.textMuted, fontSize: 12.5 }} selectable>
+                <Text style={{ color: colors.textMuted, fontSize: 12.5 }} selectable={allowTextSelection}>
                   {user.email}
                 </Text>
                 {joined ? (
@@ -152,10 +166,14 @@ export default function MePage() {
               </View>
             </View>
 
-            <Field label="昵称" error={error} hint="昵称会显示在团队成员、负责人和完成记录中。">
+            <Field
+              label="昵称"
+              error={error}
+              hint={error ? undefined : '昵称会显示在团队成员、负责人和完成记录中。'}
+            >
               <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
                 <View style={{ flex: 1 }}>
-                  <Input value={nickname} maxLength={30} onChangeText={setNickname} />
+                  <Input value={nickname} maxLength={30} onChangeText={setNickname} placeholder="2-20 个字" />
                 </View>
                 <Btn
                   title={saving ? '保存中…' : '保存'}
@@ -166,6 +184,8 @@ export default function MePage() {
               </View>
             </Field>
           </View>
+
+          <Text style={styles.syncNote}>使用同一账号在任意设备登录即可同步。</Text>
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>我的参与</Text>
@@ -211,11 +231,32 @@ export default function MePage() {
           </View>
 
           <View style={styles.card}>
+            <Text style={styles.cardTitle}>外观与通用</Text>
+            <Field label="主题" hint="默认浅色；切换后立即生效。">
+              <Segmented
+                options={[
+                  { value: 'light', label: '浅色' },
+                  { value: 'dark', label: '深色' },
+                ]}
+                value={themeMode}
+                onChange={(v) => void setTheme(v as ThemeMode)}
+              />
+            </Field>
+            <View style={styles.divider} />
+            <SwitchRow
+              label="允许在应用内选中并复制文本"
+              hint="默认关闭，避免点击时误选；打开后可长按选中界面文字并复制。"
+              value={allowTextSelection}
+              onChange={(v) => void setAllowTextSelection(v)}
+            />
+          </View>
+
+          <View style={styles.card}>
             <Text style={styles.cardTitle}>服务器</Text>
             <Pressable style={styles.timeBtn} onPress={() => setServerOpen(true)}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
                 <ServerIcon size={16} color={colors.textMuted} />
-                <Text style={{ color: colors.textSecondary, fontSize: 12.5, flexShrink: 1 }} numberOfLines={1} selectable>
+                <Text style={{ color: colors.textSecondary, fontSize: 12.5, flexShrink: 1 }} numberOfLines={1} selectable={allowTextSelection}>
                   {getApiBaseUrl()}
                 </Text>
               </View>
@@ -242,6 +283,10 @@ export default function MePage() {
               onPress={() => setLogoutOpen(true)}
             />
           </View>
+
+          <Text style={styles.version}>
+            {Application.nativeApplicationVersion ? `v${Application.nativeApplicationVersion}` : ''}
+          </Text>
         </ScrollView>
       </View>
 
@@ -349,6 +394,7 @@ const styles = StyleSheet.create({
   statNum: { color: colors.text, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   statLabel: { color: colors.textMuted, fontSize: 10.5 },
   divider: { height: 1, backgroundColor: colors.border },
+  syncNote: { color: colors.textFaint, fontSize: 11.5, marginTop: -4 },
   timeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -357,5 +403,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  version: {
+    color: colors.textFaint,
+    fontSize: 10,
+    textAlign: 'right',
+    opacity: 0.6,
   },
 })

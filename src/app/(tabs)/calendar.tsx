@@ -24,11 +24,12 @@ import { colors, radius } from '@/lib/theme'
 import type { TaskItem } from '@/lib/types'
 import { useApp } from '@/state/app-context'
 import { TaskForm, OptionSheet } from '@/components/task-form'
+import { GoalForm } from '@/components/goal-forms'
 import { TaskRow } from '@/components/task-row'
 import { Btn, EmptyState, ErrorBlock, OverdueTag, StatusDot } from '@/components/ui'
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons'
 
-const WEEK_HEAD = ['一', '二', '三', '四', '五', '六', '日']
+const WEEK_HEAD = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
 function sameMonth(y: number, m: number, d: string): boolean {
   const [yy, mm] = d.split('-').map(Number)
@@ -36,6 +37,7 @@ function sameMonth(y: number, m: number, d: string): boolean {
 }
 
 export default function CalendarPage() {
+  const styles = createStyles()
   const { user, goals, dataVersion, refreshAll, toast, notifyError } = useApp()
   const now = new Date()
   const [year, setYear] = useState(now.getFullYear())
@@ -51,6 +53,7 @@ export default function CalendarPage() {
   const [taskModal, setTaskModal] = useState<
     { mode: 'create'; date: string } | { mode: 'edit'; task: TaskItem } | null
   >(null)
+  const [goalModalOpen, setGoalModalOpen] = useState(false)
 
   const today = todayStr()
   const cells = useMemo(() => monthMatrix(year, monthIndex), [year, monthIndex])
@@ -82,6 +85,11 @@ export default function CalendarPage() {
   }, [range.start, range.end, rangeKey, dataVersion])
 
   // 负责人候选：目标成员 + 当月事项的负责人 + 当前用户
+  useEffect(() => {
+    if (goalFilter !== 'all' && goalFilter !== '__standalone__' && !goals.some((g) => g.id === goalFilter))
+      setGoalFilter('all')
+  }, [goals, goalFilter])
+
   const assigneeOptions = useMemo(() => {
     const map = new Map<string, string>()
     goals.forEach((g) => (g.members || []).forEach((m) => map.set(m.id, m.nickname)))
@@ -171,6 +179,7 @@ export default function CalendarPage() {
             <Text style={styles.title}>日历</Text>
             <Text style={styles.subtitle}>未来周期的循环事项会提前排进日历，点击某天查看安排。</Text>
           </View>
+          <Btn title="＋ 新建目标" variant="ghost" small onPress={() => setGoalModalOpen(true)} />
         </View>
 
         <View style={styles.toolbar}>
@@ -199,6 +208,13 @@ export default function CalendarPage() {
             </Text>
             <Text style={styles.filterArrow}>▾</Text>
           </Pressable>
+        </View>
+
+        <View style={styles.legendRow}>
+          <LegendDot color={colors.accent} label="待完成" />
+          <LegendDot color={colors.danger} label="逾期" />
+          <LegendDot color={colors.textFaint} label="已完成" />
+          <Text style={styles.legendNote}>色条对应所属目标，灰色为独立事项</Text>
         </View>
 
         {error ? (
@@ -250,20 +266,33 @@ export default function CalendarPage() {
                     >
                       {cell.day}
                     </Text>
+                    {isToday ? (
+                      <View style={styles.todayTag}>
+                        <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '700' }}>今天</Text>
+                      </View>
+                    ) : null}
                     {hasOverdue ? <View style={styles.alertDot} /> : null}
                   </View>
                   {visible.map((it) => {
                     const done = it.completed || it.status === 'done' || it.status === 'ended'
+                    const future = Boolean(it.occurDate) && it.occurDate > today && !done
+                    const state = future ? null : taskOverdueState(it)
+                    const overdueCell = state === 'severe'
+                    const warnCell = state === 'overdue'
                     return (
                       <View
                         key={it.key || `${it.id}-${it.occurDate}`}
                         style={[
                           styles.chip,
                           done && { opacity: 0.45 },
+                          future && { opacity: 0.55 },
+                          overdueCell && { backgroundColor: colors.dangerSoft },
+                          warnCell && { backgroundColor: colors.warnSoft },
                           { borderLeftColor: it.goalId ? goalAccent(it.goalId) : colors.textFaint },
                         ]}
                       >
                         <Text style={styles.chipText} numberOfLines={1}>
+                          {it.isRecurring ? '↻ ' : ''}
                           {it.title}
                         </Text>
                       </View>
@@ -384,6 +413,14 @@ export default function CalendarPage() {
                 description={loading ? undefined : '可以新建一个事项，或点击其他日期查看当天安排。'}
               />
             )}
+
+            <View style={styles.dayFoot}>
+              {selectedDate !== today ? (
+                <Btn title="回到今天" variant="ghost" small onPress={goToday} />
+              ) : (
+                <Text style={styles.dayTip}>逾期的事项会一直保留在这里，直到完成或调整日期。</Text>
+              )}
+            </View>
           </View>
         </ScrollView>
       </View>
@@ -396,6 +433,14 @@ export default function CalendarPage() {
           defaultDate={taskModal.mode === 'create' ? taskModal.date : undefined}
           onClose={() => setTaskModal(null)}
           onChanged={refreshAll}
+        />
+      ) : null}
+
+      {goalModalOpen ? (
+        <GoalForm
+          mode="create"
+          onClose={() => setGoalModalOpen(false)}
+          onSaved={() => void refreshAll()}
         />
       ) : null}
 
@@ -428,6 +473,16 @@ export default function CalendarPage() {
         />
       ) : null}
     </>
+  )
+}
+
+/** 图例小圆点 */
+function LegendDot({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      <Text style={{ color: colors.textMuted, fontSize: 10.5 }}>{label}</Text>
+    </View>
   )
 }
 
@@ -465,7 +520,7 @@ function DayTaskRow({
   )
 }
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   header: { padding: 16, paddingBottom: 10 },
   eyebrow: { color: colors.textFaint, fontSize: 11.5, marginBottom: 2 },
@@ -498,6 +553,20 @@ const styles = StyleSheet.create({
   },
   filterText: { color: colors.textSecondary, fontSize: 11.5, flexShrink: 1 },
   filterArrow: { color: colors.textFaint, fontSize: 10 },
+  legendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+  },
+  legendNote: { color: colors.textFaint, fontSize: 10.5, marginLeft: 'auto' },
+  todayTag: {
+    backgroundColor: colors.accent,
+    borderRadius: 3,
+    paddingHorizontal: 3,
+    paddingVertical: 0.5,
+  },
   navBtn: { padding: 4 },
   monthTitle: { color: colors.text, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   weekHead: {
@@ -559,4 +628,11 @@ const styles = StyleSheet.create({
   stageTitle: { color: colors.textSecondary, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
   stageCount: { color: colors.textFaint, fontSize: 11 },
   directLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  dayFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 4,
+  },
+  dayTip: { color: colors.textFaint, fontSize: 11.5, textAlign: 'center' },
 })
