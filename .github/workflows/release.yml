@@ -89,17 +89,39 @@ jobs:
             --non-interactive \
             --message "Release $TAG" \
             --json > eas-build.json
+          # CLI 返回的 status 是大写（FINISHED），比较用大小写不敏感匹配
           node -e "
             const fs = require('fs');
             const out = JSON.parse(fs.readFileSync('eas-build.json', 'utf8'));
             const build = Array.isArray(out) ? out[0] : out;
-            const url = build && build.artifacts && build.artifacts.buildUrl;
-            if (build.status !== 'finished' || !url) {
+            const status = String((build && build.status) || '').toLowerCase();
+            if (status !== 'finished') {
               console.error('构建未成功完成：status =', build && build.status);
               process.exit(1);
             }
-            fs.writeFileSync('artifact-url.txt', url);
+            const url = build && build.artifacts && build.artifacts.buildUrl;
+            if (url) fs.writeFileSync('artifact-url.txt', url);
           "
+          # 个别 CLI 版本等待时输出的 JSON 不带产物地址，用 build:list 按构建号兜底查询
+          if [ ! -s artifact-url.txt ]; then
+            VC=$(node -e "console.log(require('./app.json').expo.android.versionCode)")
+            npx eas-cli@latest build:list \
+              --platform android \
+              --status finished \
+              --app-build-version "$VC" \
+              --limit 1 \
+              --non-interactive \
+              --json > eas-list.json
+            node -e "
+              const fs = require('fs');
+              const list = JSON.parse(fs.readFileSync('eas-list.json', 'utf8'));
+              const builds = Array.isArray(list) ? list : (list.builds || [list]);
+              const b = builds[0] || {};
+              const url = b.artifacts && b.artifacts.buildUrl;
+              if (!url) { console.error('拿不到构建产物地址，请到 expo.dev dashboard 查看'); process.exit(1); }
+              fs.writeFileSync('artifact-url.txt', url);
+            "
+          fi
 
       - name: 下载 APK 并重命名
         run: |
